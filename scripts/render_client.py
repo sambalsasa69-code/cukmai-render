@@ -26,8 +26,12 @@ POLL_SEC = 30
 
 
 def _req(method, url, data=None, headers=None, timeout=120):
-    req = urllib.request.Request(url, method=method, data=data,
-                                 headers=headers or {})
+    # Proxy RunPod (Cloudflare) memblokir User-Agent default Python-urllib
+    # (HTTP 403 error code 1010) — pakai UA browser standar.
+    h = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"}
+    if headers:
+        h.update(headers)
+    req = urllib.request.Request(url, method=method, data=data, headers=h)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, r.read()
@@ -42,11 +46,19 @@ def _zip_project(project_dir, zip_path):
     if not os.path.isdir(os.path.join(project_dir, "audio")):
         raise SystemExit(f"ERROR: {project_dir} tidak berisi folder audio/")
     base = os.path.basename(project_dir.rstrip(os.sep))
+    # ZIP output ditaruh di dalam folder proyek (hasil/) — folder itu + file
+    # ZIP-nya sendiri HARUS dikecualikan, kalau tidak ZIP akan menelan
+    # output-nya sendiri dan membengkak tanpa henti (pernah 86 GB).
+    zip_path_abs = os.path.abspath(zip_path)
+    zip_dir = os.path.dirname(zip_path_abs)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         for root, dirs, files in os.walk(project_dir):
-            dirs[:] = [d for d in dirs if d != "_cache"]
+            dirs[:] = [d for d in dirs if d != "_cache"
+                       and os.path.abspath(os.path.join(root, d)) != zip_dir]
             for f in files:
                 full = os.path.join(root, f)
+                if os.path.abspath(full) == zip_path_abs:
+                    continue
                 rel = os.path.join(base, os.path.relpath(full, project_dir))
                 zf.write(full, rel)
     return base
