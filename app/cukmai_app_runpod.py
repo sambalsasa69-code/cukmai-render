@@ -42,8 +42,12 @@ def runpod_url():
     return (runpod_config().get("pod_url") or "").rstrip("/")
 
 def _http_json(method, url, data=None, headers=None, timeout=60):
-    req = urllib.request.Request(url, method=method, data=data,
-                                 headers=headers or {})
+    # Proxy RunPod (Cloudflare) memblokir User-Agent default Python-urllib
+    # (HTTP 403 error code 1010) — pakai UA browser standar.
+    h = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"}
+    if headers:
+        h.update(headers)
+    req = urllib.request.Request(url, method=method, data=data, headers=h)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, r.read()
@@ -675,6 +679,10 @@ if __name__ == "__main__":
     if os.name == "nt" and not kaggle_installed():
         print("Paket kaggle belum ada, memasang sekarang (butuh internet)...")
         pip_install(); print(PIP["log"])
-    print(f"Cukmai Rendering Studio: http://localhost:{PORT}  (tutup jendela ini untuk berhenti)")
+    # Bind host bisa di-override env: di VM/laptop tetap 127.0.0.1 (lokal saja);
+    # di dalam pod RunPod, start.sh set CUKMAI_UI_HOST=0.0.0.0 supaya proxy
+    # RunPod bisa meneruskan traffic ke port UI (8770).
+    HOST = os.environ.get("CUKMAI_UI_HOST", "127.0.0.1")
+    print(f"Cukmai Rendering Studio: http://{HOST}:{PORT}  (tutup jendela ini untuk berhenti)")
     print("Folder proyek:", PROJ)
-    ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()
+    ThreadingHTTPServer((HOST, PORT), H).serve_forever()

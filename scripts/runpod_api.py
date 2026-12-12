@@ -100,7 +100,10 @@ def get_balance():
 
 
 def create_pod(name, image, gpu_type_id, container_disk_gb=50,
-               volume_gb=0, ports=("8000/http",), env=None):
+               volume_gb=0, ports=("8000/http", "8770/http"), env=None):
+    # Port 8000 = render service; 8770 = Web UI Cukmai Rendering Studio
+    # (jalan di dalam pod sejak 2026-12-13, supaya Magrib bisa membuka UI
+    # lewat https://<podid>-8770.proxy.runpod.net).
     # Body REST API v2 (skema CreatePodRequest di
     # https://api.runpod.io/v2/openapi.json): field v1 (imageName,
     # gpuTypeIds, containerDiskInGb, volumeInGb, volumeMountPath) DITOLAK

@@ -95,6 +95,7 @@ for i in $(seq 1 60); do
       exit 1
     fi
     echo "Pod siap. Service URL: $URL"
+    echo "Web UI: https://$POD_ID-8770.proxy.runpod.net"
     exit 0
   fi
   echo "  [$i/60] health belum menjawab, tunggu 10 dtk ..."

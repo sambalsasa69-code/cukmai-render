@@ -15,7 +15,10 @@ on:
     paths:
       - 'Dockerfile'
       - 'render_server.py'
+      - 'start.sh'
       - 'app/cukmai_engine.py'
+      - 'app/cukmai_app_runpod.py'
+      - 'app/index.html'
       - 'src/**'
       - '.github/workflows/build-image.yml'
   workflow_dispatch:

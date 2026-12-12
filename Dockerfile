@@ -109,6 +109,21 @@ RUN mkdir -p /app/assets/fonts \
 COPY src/cukmai_engine.patched.py /app/cukmai_engine.py
 COPY render_server.py /app/render_server.py
 
+# --- Web UI di dalam pod -------------------------------------------------------
+# Salinan UI (cukmai_app_runpod.py + index.html) jalan di port 8770 supaya
+# Magrib bisa membuka + mengontrolnya lewat link publik proxy RunPod
+# (https://<podid>-8770.proxy.runpod.net). UI ini mengirim render ke
+# render service di container yang sama (pod_url ditulis start.sh).
+# cukmai_engine.py ikut disalin ke /app/ui/ karena staging RunPod UI
+# (_stage_project_runpod) menyalin file engine itu ke dalam ZIP proyek.
+COPY app/cukmai_app_runpod.py app/index.html /app/ui/
+COPY src/cukmai_engine.patched.py /app/ui/cukmai_engine.py
+COPY start.sh /app/start.sh
+RUN chmod +x /app/start.sh \
+    && bash -n /app/start.sh \
+    && python3 -m py_compile /app/ui/cukmai_app_runpod.py \
+    && echo "OK: start.sh + UI app lolos sintaks"
+
 # --- Whisper large-v3: opsional bake ------------------------------------------
 RUN if [ "$BAKE_WHISPER" = "1" ]; then \
         python3 -c "from faster_whisper import WhisperModel; WhisperModel('large-v3', device='cpu', compute_type='int8'); print('OK: whisper large-v3 ter-bake')"; \
@@ -122,5 +137,5 @@ RUN python3 -c "import numpy, PIL, cv2, faster_whisper, onnxruntime, torch; prin
     && echo "OK: sintaks engine + server lolos"
 
 VOLUME ["/app/work"]
-EXPOSE 8000
-CMD ["python3", "/app/render_server.py"]
+EXPOSE 8000 8770
+CMD ["/app/start.sh"]
