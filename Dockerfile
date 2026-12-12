@@ -53,15 +53,21 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
 # 2026-12-12 di VM: filter "ass" ADA, encoder "h264_nvenc" ADA (keduanya lolos).
 # johnvansickle 7.0.2 TIDAK punya nvenc, jadi build gagal di gate (run
 # 48961591580). Tarball BtbN menaruh binary di bin/, bukan di root.
+# PENTING: gate di bawah TIDAK boleh pakai `head -1` / `grep -q` — Dockerfile
+# jalan dengan `bash -o pipefail`, dan pipa yang ditutup lebih awal membuat
+# ffmpeg mati SIGPIPE (exit 141). Buktinya 2026-12-12: `ffmpeg -filters |
+# grep -q " ass "` gagal 20/20 di VM; tanpa `-q` (grep baca semua input)
+# rantai yang sama lolos 20/20, dan gate tetap gagal (exit 1) kalau polanya
+# memang tidak ada. Jadi: `grep` tanpa `-q`, output dibuang ke /dev/null.
 RUN curl -fsSL -o /tmp/ffmpeg.tar.xz \
         https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz \
     && mkdir -p /tmp/ffmpeg-static \
     && tar -xJf /tmp/ffmpeg.tar.xz -C /tmp/ffmpeg-static --strip-components=1 \
     && cp /tmp/ffmpeg-static/bin/ffmpeg /tmp/ffmpeg-static/bin/ffprobe /usr/local/bin/ \
     && rm -rf /tmp/ffmpeg.tar.xz /tmp/ffmpeg-static \
-    && ffmpeg -hide_banner -version | head -1 \
-    && ffmpeg -hide_banner -filters 2>/dev/null | grep -q " ass " \
-    && ffmpeg -hide_banner -encoders 2>/dev/null | grep -q "h264_nvenc" \
+    && ffmpeg -hide_banner -version > /dev/null \
+    && ffmpeg -hide_banner -filters 2>/dev/null | grep " ass " > /dev/null \
+    && ffmpeg -hide_banner -encoders 2>/dev/null | grep "h264_nvenc" > /dev/null \
     && echo "OK: ffmpeg punya filter ass + encoder h264_nvenc"
 
 # --- dependensi Python engine -------------------------------------------------
