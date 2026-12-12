@@ -8,8 +8,10 @@
 #   - cukmai_engine.py (versi ter-patch, 1 baris: pencarian model UVR juga di
 #     CUKMAI_MODEL_DIR / /app/models / models/ di sebelah file)
 #   - render_server.py (layanan HTTP kecil, port 8000)
-#   - ffmpeg statis (johnvansickle) dengan filter libass + encoder h264_nvenc
+#   - ffmpeg statis (BtbN) dengan filter libass + encoder h264_nvenc
 #     (DIVERIFIKASI saat build: build GAGAL kalau salah satunya tidak ada)
+#     Alasan ganti dari johnvansickle (2026-12-12): build johnvansickle 7.0.2
+#     TIDAK punya encoder nvenc sama sekali, jadi gate nvenc selalu gagal.
 #   - faster-whisper, onnxruntime-gpu, opencv-python-headless, Pillow, numpy
 #   - Model UVR-MDX-NET-Voc_FT.onnx (66.762.490 byte, SHA256 terverifikasi)
 #   - Font Poppins (Bold/SemiBold/Medium) + DejaVu fallback
@@ -47,12 +49,15 @@ RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # --- ffmpeg statis (libass + nvenc) ------------------------------------------
-# johnvansickle static build; diverifikasi di bawah ini sebelum lanjut.
+# BtbN FFmpeg-Builds, varian linux64-gpl statis (master latest) — diverifikasi
+# 2026-12-12 di VM: filter "ass" ADA, encoder "h264_nvenc" ADA (keduanya lolos).
+# johnvansickle 7.0.2 TIDAK punya nvenc, jadi build gagal di gate (run
+# 48961591580). Tarball BtbN menaruh binary di bin/, bukan di root.
 RUN curl -fsSL -o /tmp/ffmpeg.tar.xz \
-        https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
+        https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz \
     && mkdir -p /tmp/ffmpeg-static \
     && tar -xJf /tmp/ffmpeg.tar.xz -C /tmp/ffmpeg-static --strip-components=1 \
-    && cp /tmp/ffmpeg-static/ffmpeg /tmp/ffmpeg-static/ffprobe /usr/local/bin/ \
+    && cp /tmp/ffmpeg-static/bin/ffmpeg /tmp/ffmpeg-static/bin/ffprobe /usr/local/bin/ \
     && rm -rf /tmp/ffmpeg.tar.xz /tmp/ffmpeg-static \
     && ffmpeg -hide_banner -version | head -1 \
     && ffmpeg -hide_banner -filters 2>/dev/null | grep -q " ass " \

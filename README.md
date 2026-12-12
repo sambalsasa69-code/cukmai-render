@@ -66,9 +66,10 @@ YouTube aero tune (upload sebagai Private dulu, publish terpisah)
 3. **Base image `runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04`**
    (PyTorch 2.4.1, CUDA 12.4.1, Python 3.11) — tag terverifikasi sebagai
    template resmi RunPod.
-4. **ffmpeg statis johnvansickle** (bukan apt) — supaya filter `ass` (libass,
+4. **ffmpeg statis BtbN** (bukan apt) — supaya filter `ass` (libass,
    untuk lirik karaoke) + encoder `h264_nvenc` pasti ada. Build **gagal**
-   kalau salah satunya tidak terdeteksi.
+   kalau salah satunya tidak terdeteksi. (Sebelumnya johnvansickle 7.0.2 —
+   ternyata tidak punya nvenc, build pertama gagal di gate ini.)
 5. **Model UVR terverifikasi.** `UVR-MDX-NET-Voc_FT.onnx`, URL resmi
    `github.com/TRvlvr/model_repo/releases/download/all_public_uvr_models/…`,
    66.762.490 byte, SHA256 `534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111`
