@@ -26,6 +26,7 @@
 # Port: env RENDER_PORT (default 8000). Kerja: env CUKMAI_WORK (/app/work).
 # Engine: env CUKMAI_ENGINE (/app/cukmai_engine.py).
 import contextlib
+import glob
 import importlib.util
 import io
 import json
@@ -171,6 +172,14 @@ def _run_job(job):
                 result = engine.render_batch([cfg], {})
         out_name = cfg.get("output_name") or "final_cukmai.mp4"
         mp4 = os.path.join(output_dir, out_name)
+        if not os.path.isfile(mp4):
+            # Engine menamai output sendiri kalau output_name tidak diisi
+            # (default engine: cukmai_01.mp4) — pakai mp4 yang benar-benar ada.
+            found = sorted(glob.glob(os.path.join(output_dir, "*.mp4")),
+                           key=os.path.getsize, reverse=True)
+            if found:
+                mp4 = found[0]
+                out_name = os.path.basename(mp4)
         base = os.path.splitext(out_name)[0]
         chapters = os.path.join(output_dir, base + "_chapters.txt")
         if result and result[0] and os.path.isfile(mp4):

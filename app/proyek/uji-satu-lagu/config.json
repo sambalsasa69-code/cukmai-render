@@ -8,5 +8,6 @@
   "video_bitrate": "8M",
   "video_maxrate": "12M",
   "output_resolution": "1080p",
+  "output_name": "final_cukmai.mp4",
   "enable_karaoke": false
 }
