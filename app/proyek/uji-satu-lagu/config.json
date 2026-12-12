@@ -1,0 +1,12 @@
+{
+  "_std": 2,
+  "template": "vinyl_classic",
+  "channel_name": "Cukmai Music",
+  "channel_tagline": "Kompilasi Lagu Santai",
+  "title_format": "title - artist",
+  "normalize_lufs": -14,
+  "video_bitrate": "8M",
+  "video_maxrate": "12M",
+  "output_resolution": "1080p",
+  "enable_karaoke": false
+}

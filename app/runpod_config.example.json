@@ -1,0 +1,1 @@
+{"_note":"Salin file ini menjadi runpod_config.json dan isi pod_url dengan Service URL dari deploy_pod.sh (mis. https://<podid>-8000.proxy.runpod.net). File ini TIDAK berisi secret — kunci API RunPod tersimpan di Secure Vault (connector custom.runpod) dan tidak pernah ditulis ke file.","pod_name":"cukmai-render","pod_url":""}

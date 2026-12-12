@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cukmai Rendering Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#111318;--panel:#1a1d24;--line:#2a2f3a;--text:#e8eaf0;--muted:#8b93a5;--acc:#FFD54F;--ok:#4caf50;--err:#ef5350}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Poppins,system-ui,sans-serif;height:100vh;display:grid;grid-template-columns:270px 1fr 340px;overflow:hidden}
+aside,section{overflow:auto;padding:14px}
+aside{background:var(--panel);border-right:1px solid var(--line)}
+#right{background:var(--panel);border-left:1px solid var(--line)}
+h1{font-size:17px;margin:0 0 2px;color:var(--acc)}
+h2{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:18px 0 8px;text-transform:uppercase}
+.small{font-size:12px;color:var(--muted)}
+button{background:#2b3140;color:var(--text);border:1px solid #3a4152;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.proj{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.proj.sel{background:#2b3140}
+.proj input{accent-color:var(--acc)}
+.drop{margin-top:8px;border:2px dashed #ffd34d66;border-radius:10px;padding:12px;text-align:center;font-size:13px;cursor:pointer}
+.drop.over{background:#ffd34d22;border-color:var(--acc)}
+.song{display:flex;align-items:center;gap:4px}.song .t{flex:1;overflow:hidden;text-overflow:ellipsis}
+.song .ib{padding:0 5px;font-size:12px;background:transparent;border:0;cursor:pointer;opacity:.75}.song .ib:hover{opacity:1}
+.song .ib.miss{color:#ff7b7b}
+.song{padding:5px 8px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song.act{background:var(--acc);color:#111}
+.song:hover:not(.act){background:#2b3140}
+#stage{display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:flex-start;padding:14px}
+.hint{margin-top:14px;padding:14px;border:1px dashed #ffd34d66;border-radius:10px;color:#cfd3dc;line-height:1.55;font-size:14px}
+#cv{width:100%;max-width:1280px;aspect-ratio:16/9;background:#000;border-radius:8px;box-shadow:0 6px 30px #0008}
+#transport{width:100%;max-width:1280px;display:flex;gap:8px;align-items:center}
+#seek{flex:1;accent-color:var(--acc)}
+label.f{display:grid;grid-template-columns:1fr 150px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+label.f input[type=text],label.f input[type=number],label.f select{width:100%;background:#0f1116;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 6px;font:inherit}
+label.f input[type=color]{width:100%;height:28px;border:none;background:none}
+label.f input[type=range]{width:100%;accent-color:var(--acc)}
+.ovl{display:flex;gap:4px;margin:4px 0}
+.ovl select{flex:1;background:#0f1116;color:var(--text);border:1px solid var(--line);border-radius:6px}
+.ovl input{width:60px;background:#0f1116;color:var(--text);border:1px solid var(--line);border-radius:6px}
+#log{background:#0b0c10;border:1px solid var(--line);border-radius:8px;padding:8px;font:11px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;max-height:220px;overflow:auto;color:#b9c1d3}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px}
+.b-ok{background:#1f3a24;color:#8fd19e}.b-err{background:#3a1f1f;color:#f1a0a0}
+textarea{width:100%;background:#0f1116;color:var(--text);border:1px solid var(--line);border-radius:6px;font:inherit;padding:6px;resize:vertical}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<aside>
+  <h1>Cukmai Rendering</h1>
+  <div class="small">Studio laptop: preview live + kirim ke Kaggle</div>
+  <div id="tok" class="small" style="margin-top:8px"></div>
+  <h2>Proyek <span class="small">(centang untuk batch, maks 10)</span></h2>
+  <div id="projects"></div>
+  <div class="row" style="margin-top:8px"><button id="bNew">+ Proyek baru</button><button id="bOpen">Buka folder</button><button id="bRefresh">↻</button></div>
+  <h2>Lagu</h2>
+  <div id="songs" class="small">Pilih proyek</div>
+  <div id="assets" style="display:none">
+    <div id="drop" class="drop">Tarik file ke sini<br><span class="small">lagu, gambar/video background, video CTA, logo, lirik (otomatis dipilah &amp; diberi nomor). Video CTA: beri nama mengandung "cta" atau "subscribe".</span></div>
+    <div class="row" style="margin-top:6px;flex-wrap:wrap;gap:4px">
+      <button class="up" data-kind="audio">+ Lagu</button><button class="up" data-kind="images">+ Gambar/Video</button>
+      <button class="up" data-kind="cta">+ CTA</button><button class="up" data-kind="logo">+ Logo</button><button class="up" data-kind="lyrics">+ Lirik</button>
+    </div>
+    <div id="upstat" class="small"></div>
+    <div id="extra" class="small" style="margin-top:4px"></div>
+    <input type="file" id="fpick" multiple style="display:none">
+  </div>
+  <h2>Kaggle</h2>
+  <div class="row"><button class="pri" id="bSend">Kirim &amp; Render</button><button id="bStatus">Cek status</button><button id="bDown">Unduh hasil</button></div>
+  <div class="row" style="margin-top:4px"><button id="bManual" title="Upload dataset saja, lalu jalankan sendiri di notebook Kaggle (jalur tanpa antre API)">Jalur notebook manual</button><button id="bNbDl">Unduh notebook</button></div>
+  <div id="kstat" class="small" style="margin:8px 0"></div>
+  <h2>RunPod — Cukmai Render Pod</h2>
+  <div class="row"><button class="pri" id="bSendRunpod">Kirim &amp; Render (RunPod)</button><button id="bPodStatus">Status pod</button></div>
+  <div id="pstat" class="small" style="margin:8px 0">Pod RunPod: mengecek…</div>
+  <div id="log"></div>
+  <h2>Hasil</h2>
+  <div id="hasil" class="small">-</div>
+</aside>
+
+<section id="stage">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="transport">
+    <button id="bPlay">▶</button>
+    <button id="bIntro" title="Putar dari awal lagu 1 dengan sambutan">Sambutan</button>
+    <input id="seek" type="range" min="0" max="1000" value="0">
+    <span id="tm" class="small">00:00 / 00:00</span>
+  </div>
+  <div class="small" style="max-width:1280px">Preview memakai angka layout yang sama dengan render Kaggle. Partikel, Ken Burns, dan glow sedikit disederhanakan; hasil final bisa beda tipis di detail font &amp; glow.</div>
+</section>
+
+<section id="right">
+  <div class="row" style="justify-content:space-between"><h1 style="margin:0">Pengaturan</h1><button class="pri" id="bSave">Simpan</button></div>
+  <div id="saved" class="small"></div>
+  <div id="form"></div>
+</section>
+
+<audio id="au" crossorigin="anonymous"></audio>
+<video id="ctav" muted playsinline crossorigin="anonymous" style="display:none"></video>
+
+<script>
+// ===================================================== konfigurasi (sama dengan CONFIG di notebook)
+const DEF = {
+  output_name: "final_cukmai.mp4", video_bitrate: "8M",
+  channel_name: "Cukmai Music", channel_tagline: "Kompilasi Lagu Santai", intro_sec: 5.5,
+  template: "vinyl_classic", radio_badge: "CHILL RADIO", title_format: "title - artist", logo_file: "auto", logo_anim: "flip",
+  crossfade_sec: 4.0, normalize_lufs: -14,
+  bg_blur: 18, bg_dim: 0.62, layout_side: "kiri", output_resolution: "1080p", bg_video_loop: "auto", bg_video_blur: 0, bg_video_dim: 0.85, bg_video_pingpong_max: 30, particle_overlays: [["bokeh", 0.30], ["dust", 0.45]], light_leak: ["light_leak", 0.16],
+  show_vinyl: true, vinyl_rpm: 33, enable_hearts: true, heart_color: "#FF4D7D", heart_particles: true, accent_color: "#FFD54F",
+  enable_tracklist: true, tracklist_title: "TRACKLIST",
+  spectrum_style: "bars_center", spectrum_color: "#00E5FF", spectrum_color2: "#7C4DFF",
+  running_text: "Terima kasih sudah mendengarkan  •  Jangan lupa like, comment & subscribe",
+  running_text_color: "#FFFFFF", running_text_glow: "#FFD54F", running_text_speed: 120,
+  cta: "auto", cta_at: ["start", "end"],
+  enable_karaoke: true, auto_transcribe_whisper: true, whisper_model: "large-v3", karaoke_language: null, vocal_separation: true,
+};
+const OVERLAYS = ["dust", "bokeh", "rain", "snow", "embers", "fireflies", "stars", "coffee_steam", "candle", "hearts"];
+const PRESETS = {
+  "": {label: "-- Pilih Preset 1-Klik --"},
+  kafe_hujan: {label: "Kafe Hujan (Cozy Lo-Fi)", cfg: {template: "lofi_cafe", radio_badge: "COZY RAIN RADIO", bg_blur: 6, bg_dim: 0.72, accent_color: "#F5C77E", spectrum_style: "wave", spectrum_color: "#F5C77E", spectrum_color2: "#FFE6B3", particle_overlays: [["rain", 0.38], ["coffee_steam", 0.45]], light_leak: ["light_leak", 0.10], running_text_glow: "#F5C77E"}},
+  malam_galau: {label: "Malam Galau (Fokus Lirik)", cfg: {template: "lyric_focus", bg_blur: 22, bg_dim: 0.48, accent_color: "#7C9EFF", spectrum_style: "bars_center", spectrum_color: "#7C9EFF", spectrum_color2: "#C38FFF", particle_overlays: [["bokeh", 0.25], ["dust", 0.35]], light_leak: ["light_leak", 0.12], enable_karaoke: true, running_text_glow: "#7C9EFF"}},
+  senja_emas: {label: "Senja Emas (Sinematik Video)", cfg: {template: "cinema_minimal", bg_blur: 0, bg_dim: 0.88, bg_video_blur: 0, bg_video_dim: 0.92, accent_color: "#FFB74D", spectrum_style: "wave", spectrum_color: "#FFB74D", spectrum_color2: "#FFF3E0", particle_overlays: [["dust", 0.35]], light_leak: ["light_leak", 0.22], running_text_glow: "#FFB74D"}},
+  studio_klasik: {label: "Studio Klasik (Vinyl)", cfg: {template: "vinyl_classic", bg_blur: 18, bg_dim: 0.62, accent_color: "#FFD54F", heart_color: "#FF4D7D", spectrum_style: "bars_center", spectrum_color: "#00E5FF", spectrum_color2: "#7C4DFF", particle_overlays: [["bokeh", 0.30], ["dust", 0.45]], light_leak: ["light_leak", 0.16], running_text_glow: "#FFD54F"}},
+  neon_drive: {label: "Neon Night Drive (Circular)", cfg: {template: "center_vinyl", bg_blur: 14, bg_dim: 0.55, accent_color: "#00E5FF", spectrum_style: "circular", spectrum_color: "#00E5FF", spectrum_color2: "#FF2E93", particle_overlays: [["stars", 0.50]], light_leak: ["light_leak", 0.24], running_text_glow: "#00E5FF"}},
+  nostalgia_90: {label: "Nostalgia 90an (Kaset Retro)", cfg: {template: "cassette_retro", bg_blur: 16, bg_dim: 0.58, accent_color: "#FF8A65", spectrum_style: "bars", spectrum_color: "#FF8A65", spectrum_color2: "#FFD54F", particle_overlays: [["dust", 0.48]], light_leak: ["light_leak", 0.18], running_text_glow: "#FF8A65"}},
+  spotify_glass: {label: "Estetik Modern (Glass Card)", cfg: {template: "glass_card", bg_blur: 24, bg_dim: 0.55, accent_color: "#1ED760", spectrum_style: "bars_mirror", spectrum_color: "#1ED760", spectrum_color2: "#69F0AE", particle_overlays: [["bokeh", 0.32]], light_leak: null, running_text_glow: "#1ED760"}},
+  lilin_romantis: {label: "Lilin Romantis (Candlelight)", cfg: {template: "vinyl_classic", bg_blur: 20, bg_dim: 0.52, accent_color: "#FF8FA3", heart_color: "#FF4D7D", spectrum_style: "bars_center", spectrum_color: "#FF6B8B", spectrum_color2: "#FFD166", particle_overlays: [["candle", 0.55], ["hearts", 0.30]], light_leak: ["light_leak", 0.14], running_text_glow: "#FF8FA3"}},
+  api_unggun: {label: "Api Unggun (Campfire)", cfg: {template: "cinema_minimal", bg_blur: 4, bg_dim: 0.80, accent_color: "#FF7043", spectrum_style: "dots", spectrum_color: "#FF7043", spectrum_color2: "#FFD54F", particle_overlays: [["embers", 0.55], ["fireflies", 0.40]], light_leak: ["light_leak", 0.15], running_text_glow: "#FF7043"}},
+  editorial: {label: "Editorial Clean (Split Screen)", cfg: {template: "split_magazine", bg_blur: 0, bg_dim: 0.90, bg_video_blur: 0, bg_video_dim: 0.95, accent_color: "#E6C97A", spectrum_style: "bars", spectrum_color: "#E6C97A", spectrum_color2: "#FFFFFF", particle_overlays: [["dust", 0.22]], light_leak: null, running_text_glow: "#E6C97A"}},
+};
+const SCHEMA = [
+  ["Template & Tema"],
+  ["_preset", "Preset 1-Klik", "preset"],
+  ["template", "Layout template", "select", ["vinyl_classic", "cinema_minimal", "center_vinyl", "glass_card", "lofi_cafe", "cassette_retro", "lyric_focus", "split_magazine"]],
+  ["radio_badge", "Teks badge (lo-fi)", "text"],
+  ["Channel"],
+  ["channel_name", "Nama channel", "text"], ["channel_tagline", "Tagline", "text"], ["intro_sec", "Durasi sambutan (dtk, 0=mati)", "number", 0.5],
+  ["layout_side", "Posisi vinyl & Now Playing", "select", ["kiri", "kanan"]],
+  ["output_resolution", "Resolusi hasil", "select", ["1080p", "1440p"]],
+  ["normalize_lufs", "Loudness audio", "select", ["-14 LUFS (YouTube)", "asli (tanpa normalisasi)"]],
+  ["title_format", "Format nama file", "select", ["title - artist", "artist - title"]],
+  ["logo_anim", "Animasi logo", "select", ["flip", "spin", "none"]],
+  ["Warna"],
+  ["accent_color", "Aksen", "color"], ["heart_color", "Hati", "color"], ["spectrum_color", "Spektrum bawah", "color"], ["spectrum_color2", "Spektrum atas", "color"],
+  ["Background"],
+  ["bg_blur", "Blur", "range", 0, 40, 1], ["bg_dim", "Kecerahan", "range", 0.2, 1, 0.02], ["bg_video_loop", "Video bg: mode ulang", "select", ["auto", "pingpong", "loop"]], ["bg_video_blur", "Video bg: blur", "range", 0, 40, 1], ["bg_video_dim", "Video bg: kecerahan", "range", 0.2, 1, 0.02], ["_overlays", "Partikel", "overlays"], ["_leak", "Light leak", "range", 0, 0.5, 0.01],
+  ["Kiri"],
+  ["show_vinyl", "Vinyl", "check"], ["vinyl_rpm", "Kecepatan vinyl (rpm)", "number", 1], ["enable_hearts", "Hati", "check"], ["heart_particles", "Partikel hati", "check"],
+  ["Tracklist & spektrum"],
+  ["enable_tracklist", "Tracklist", "check"], ["tracklist_title", "Judul tracklist", "text"],
+  ["spectrum_style", "Gaya spektrum", "select", ["bars_center", "bars", "bars_mirror", "wave", "dots", "circular", "none"]],
+  ["Running text"],
+  ["running_text", "Teks", "textarea"], ["running_text_color", "Warna", "color"], ["running_text_glow", "Glow", "color"], ["running_text_speed", "Kecepatan (px/dtk)", "range", 20, 400, 5],
+  ["CTA & audio"],
+  ["_cta_start", "CTA di awal", "check"], ["_cta_end", "CTA di akhir", "check"], ["crossfade_sec", "Crossfade antar lagu (dtk)", "number", 0.5],
+  ["Lirik (dirender di Kaggle)"],
+  ["enable_karaoke", "Karaoke", "check"], ["vocal_separation", "Pisah vokal dulu", "check"],
+];
+
+// ===================================================== state
+const $ = s => document.querySelector(s);
+const cv = $("#cv"), ctx = cv.getContext("2d"), au = $("#au"), ctav = $("#ctav");
+const W = 1920, H = 1080;
+let projects = [], cur = null, info = null, C = structuredClone(DEF), songIdx = 0, imgs = {}, bgCache = {}, logoImg = null;
+let actx = null, analyser = null, fbuf = null, bands = new Float32Array(64), ref = new Float32Array(64).fill(-60), sm = new Float32Array(64);
+let pulse = 0, bassHist = [], lastBass = null, lastT = performance.now(), introMode = false;
+const checked = new Set();
+
+async function api(p, body) {
+  const r = await fetch(p, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j;
+}
+const media = rel => `/media/${encodeURIComponent(cur)}/${rel.split("/").map(encodeURIComponent).join("/")}`;
+const hex = h => { h = (h || "#ffffff").replace("#", ""); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); };
+const rgba = (h, a) => { const [r, g, b] = hex(h); return `rgba(${r},${g},${b},${a})`; };
+const ease = p => { p = Math.min(Math.max(p, 0), 1); return 1 - (1 - p) ** 3; };
+const smooth = p => { p = Math.min(Math.max(p, 0), 1); return p * p * (3 - 2 * p); };
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+const cleanTitle = stem => stem.replace(/^\s*\d+\s*[-_.\s]+/, "").replace(/_/g, " ").replace(/\s+/g, " ").trim() || stem;
+function splitTitle(t) { const i = t.indexOf(" - "); if (i < 0) return [t, ""]; const a = t.slice(0, i).trim(), b = t.slice(i + 3).trim(); return C.title_format === "artist - title" ? [b, a] : [a, b]; }
+function fitText(s, maxw) { if (ctx.measureText(s).width <= maxw) return s; while (s && ctx.measureText(s + "…").width > maxw) s = s.slice(0, -1); return s.trimEnd() + "…"; }
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function rng(seed) { let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+
+// ===================================================== proyek
+async function loadProjects() {
+  const j = await api("/api/projects"); projects = j.projects;
+  const pipLog = j.pip && j.pip.log ? `<div class="small">${j.pip.log.replace(/</g, "&lt;")}</div>` : "";
+  $("#tok").innerHTML = j.token === "ok" ? `<span class="badge b-ok">Token Kaggle ada</span> <span class="small">${j.token_src || ""}</span> <button id="bLogin" style="margin-top:4px">Tes login</button><div id="loginRes" class="small"></div>` :
+    j.token === "no_package" ? `<span class="badge b-err">Paket kaggle belum terpasang</span> <button id="bPip" style="margin-top:4px" ${j.pip && j.pip.busy ? "disabled" : ""}>Pasang paket kaggle</button>${j.pkg_err ? `<div class="small">${j.pkg_err.replace(/</g, "&lt;")}</div>` : ""}${pipLog}` :
+    '<span class="badge b-err">Token Kaggle belum ada</span><div class="small">Simpan token di %USERPROFILE%\\.kaggle\\ sebagai <b>access_token</b> (token baru) atau <b>kaggle.json</b> (legacy), lalu klik ↻. Preview tetap bisa dipakai.</div>';
+  if ($("#bPip")) $("#bPip").onclick = async () => { await api("/api/install_kaggle", {}); $("#bPip").disabled = true; const t = setInterval(async () => { const k = await api("/api/projects"); if (!k.pip.busy) { clearInterval(t); loadProjects(); } }, 2500); };
+  if ($("#bLogin")) $("#bLogin").onclick = async () => { $("#loginRes").textContent = "Mengecek..."; const r = await api("/api/login_test", {}); $("#loginRes").innerHTML = r.ok ? `Login OK sebagai <b>${r.user}</b>` : `<span style="color:#ff7b7b">${r.error}</span>`; };
+  if (!j.engine) $("#tok").innerHTML += '<div class="badge b-err" style="margin-top:4px">cukmai_engine.py tidak ada</div>';
+  $("#projects").innerHTML = projects.length ? "" : '<div class="small">Belum ada. Klik "+ Proyek baru".</div>';
+  if (!cur && !projects.length) $("#form").innerHTML = '<div class="hint">Belum ada proyek.<br><br>1. Klik <b>+ Proyek baru</b> di kiri dan beri nama.<br>2. Tarik file lagu, gambar, video CTA, logo ke kotak upload di kiri (atau klik + Lagu / + Gambar). Nomor diberi otomatis.<br>3. Pengaturan muncul di sini dan preview tampil di tengah.</div>';
+  if (!cur && projects.length && !loadProjects._auto) { loadProjects._auto = true; setTimeout(() => selectProject(projects[0]), 0); }
+  for (const p of projects) {
+    const d = document.createElement("div"); d.className = "proj" + (p === cur ? " sel" : "");
+    d.innerHTML = `<input type="checkbox" ${checked.has(p) ? "checked" : ""}><span>${p}</span>`;
+    d.querySelector("input").onclick = e => { e.stopPropagation(); e.target.checked ? (checked.size < 10 ? checked.add(p) : (e.target.checked = false, alert("Maksimal 10 proyek per kiriman"))) : checked.delete(p); };
+    d.onclick = () => selectProject(p); $("#projects").appendChild(d);
+  }
+  if (!cur && projects.length) selectProject(projects[0]);
+}
+async function selectProject(p) {
+  cur = p; info = await api("/api/project/" + encodeURIComponent(p));
+  C = Object.assign(structuredClone(DEF), info.config || {});
+  if (C._std !== 2) { C.normalize_lufs = -14; if (!C.video_bitrate || C.video_bitrate === "7M") C.video_bitrate = "8M"; C._std = 2; }   // standar YouTube
+  buildForm();
+  imgs = {}; bgCache = {}; logoImg = null;
+  for (const v of Object.values(vids)) for (const e of [v.el, v.pp]) if (e) { try { e.pause(); e.removeAttribute("src"); e.load(); } catch (er) {} }
+  vids = {};
+  for (const s of info.songs) if (s.image && !imgs[s.image]) {
+    if (isVid(s.image)) { imgs[s.image] = makeVid(s.image); continue; }
+    const im = new Image(); im.src = media(s.image); im.onload = () => { bgCache = {}; coverCache = {}; }; imgs[s.image] = im; }
+  if (info.logo) { logoImg = new Image(); logoImg.src = media(info.logo); }
+  if (info.cta.length) { ctav.src = media(info.cta[0]); ctav.load(); } else ctav.removeAttribute("src");
+  $("#hasil").innerHTML = info.hasil.length ? info.hasil.map(h => `<div><a href="${media(h)}" target="_blank">${h}</a></div>`).join("") : "-";
+  coverCache = {}; vinylCache = {}; songIdx = 0; renderSongs(); loadSong(0, false); loadProjects();
+}
+function renderSongs() {
+  $("#assets").style.display = cur ? "" : "none";
+  $("#songs").innerHTML = info.songs.length ? "" : "Belum ada lagu. Tarik file lagu ke kotak di bawah.";
+  info.songs.forEach((s, i) => {
+    const d = document.createElement("div"); d.className = "song" + (i === songIdx ? " act" : "");
+    const n = (s.stem.match(/^\s*(\d+)/) || [0, i + 1])[1];
+    d.innerHTML = `<span class="t">${String(i + 1).padStart(2, "0")}  ${cleanTitle(s.stem)}</span>` +
+      `<button class="ib ${s.image ? "" : "miss"}" title="Ganti gambar/video lagu ini">🖼</button>` +
+      `<button class="ib" title="Lirik lagu ini">${s.lyrics ? "♪" : "＋♪"}</button>` +
+      `<button class="ib" title="Naikkan urutan">▲</button><button class="ib" title="Turunkan urutan">▼</button>` +
+      `<button class="ib" title="Hapus lagu">✕</button>`;
+    const [bImg, bLy, bUp, bDn, bDel] = d.querySelectorAll("button");
+    bUp.onclick = async e => { e.stopPropagation(); if (i === 0) return; au.pause(); await api("/api/move", {name: cur, idx: i, dir: -1}); selectProject(cur); };
+    bDn.onclick = async e => { e.stopPropagation(); if (i === info.songs.length - 1) return; au.pause(); await api("/api/move", {name: cur, idx: i, dir: 1}); selectProject(cur); };
+    d.onclick = () => loadSong(i, true);
+    bImg.onclick = e => { e.stopPropagation(); pickFiles("images", n); };
+    bLy.onclick = e => { e.stopPropagation(); pickFiles("lyrics", i + 1); };
+    bDel.onclick = async e => { e.stopPropagation(); if (!confirm("Hapus lagu ini dari proyek?\n" + s.stem)) return; au.pause(); await api("/api/delete", {name: cur, rel: s.file}); selectProject(cur); };
+    $("#songs").appendChild(d);
+  });
+  const ex = [];
+  ex.push(info.logo ? `Logo: ${info.logo} <a href="#" data-del="${info.logo}">hapus</a>` : "Logo: belum ada (pakai logo otomatis)");
+  ex.push(info.cta.length ? "CTA: " + info.cta.map(c => `${c.split("/").pop()} <a href="#" data-del="${c}">hapus</a>`).join(", ") : "CTA: belum ada");
+  $("#extra").innerHTML = ex.join("<br>");
+  $("#extra").querySelectorAll("[data-del]").forEach(a => a.onclick = async e => { e.preventDefault(); if (!confirm("Hapus " + a.dataset.del + "?")) return; await api("/api/delete", {name: cur, rel: a.dataset.del}); selectProject(cur); });
+}
+function kindOf(f) {
+  const e = f.name.toLowerCase().split(".").pop();
+  if (["mp3", "wav", "flac", "m4a", "ogg", "aac", "opus"].includes(e)) return "audio";
+  if (["mp4", "mov", "webm", "mkv", "m4v"].includes(e)) return /cta|subscribe|green|greenscreen|like/i.test(f.name) ? "cta" : "images";
+  if (["txt", "lrc"].includes(e)) return "lyrics";
+  if (["jpg", "jpeg", "png", "webp", "bmp"].includes(e)) return /logo/i.test(f.name) ? "logo" : "images";
+  return null;
+}
+let pickKind = null, pickNum = null;
+function pickFiles(kind, num) { pickKind = kind; pickNum = num || null; const fp = $("#fpick");
+  fp.multiple = !num && kind !== "logo";
+  fp.accept = {audio: "audio/*,.flac,.opus", images: "image/*,video/*", cta: "video/*", logo: "image/*", lyrics: ".txt,.lrc"}[kind] || ""; fp.value = ""; fp.click(); }
+async function uploadFiles(files, kind, num) {
+  if (!cur) { alert("Pilih atau buat proyek dulu"); return; }
+  files = [...files].sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric: true}));
+  let ok = 0, bad = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i], k = kind || kindOf(f);
+    if (!k) { bad.push(f.name + " (format tidak dikenal)"); continue; }
+    $("#upstat").textContent = `Mengunggah ${i + 1}/${files.length}: ${f.name}`;
+    const q = new URLSearchParams({proj: cur, kind: k, name: f.name}); if (num) q.set("num", num);
+    try { const r = await fetch("/api/upload?" + q, {method: "POST", body: f}); const j = await r.json(); if (j.error) bad.push(f.name + ": " + j.error); else ok++; }
+    catch (e) { bad.push(f.name + ": " + e.message); }
+  }
+  $("#upstat").innerHTML = `${ok} file masuk ✓` + (bad.length ? `<div style="color:#ff7b7b">${bad.join("<br>")}</div>` : "");
+  au.pause(); await selectProject(cur);
+}
+function loadSong(i, play) {
+  for (const v of Object.values(vids || {})) for (const e of [v.el, v.pp]) if (e && !e.paused) e.pause();
+  if (!info || !info.songs[i]) return; songIdx = i; introMode = false; renderSongs();
+  au.src = media(info.songs[i].file); au.load(); if (play) startAudio();
+}
+function startAudio() {
+  if (!actx) { actx = new AudioContext(); const src = actx.createMediaElementSource(au); analyser = actx.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0; src.connect(analyser); analyser.connect(actx.destination); fbuf = new Float32Array(analyser.frequencyBinCount); }
+  actx.resume(); au.play();
+}
+
+// ===================================================== form
+function buildForm() {
+  const f = $("#form"); f.innerHTML = "";
+  for (const s of SCHEMA) {
+    if (s.length === 1) { const h = document.createElement("h2"); h.textContent = s[0]; f.appendChild(h); continue; }
+    const [k, lab, type, a, b, st] = s;
+    if (type === "overlays") { f.appendChild(overlayEditor()); continue; }
+    if (type === "preset") {
+      const L = document.createElement("label"); L.className = "f"; L.innerHTML = `<span>${lab}</span>`;
+      const sel = document.createElement("select");
+      for (const [pk, pv] of Object.entries(PRESETS)) sel.add(new Option(pv.label, pk));
+      sel.onchange = () => { const p = PRESETS[sel.value]; if (!p || !p.cfg) return;
+        Object.assign(C, structuredClone(p.cfg)); bgCache = {}; vinylCache = {}; buildForm(); $("#saved").textContent = "Preset diterapkan (belum disimpan)"; };
+      L.appendChild(sel); f.appendChild(L); continue;
+    }
+    const L = document.createElement("label"); L.className = "f"; L.innerHTML = `<span>${lab}</span>`;
+    let el;
+    if (type === "select") { el = document.createElement("select"); for (const o of a) el.add(new Option(o, o)); }
+    else if (type === "textarea") { el = document.createElement("textarea"); el.rows = 2; L.style.gridTemplateColumns = "1fr"; }
+    else { el = document.createElement("input"); el.type = {check: "checkbox", number: "number", range: "range", color: "color"}[type] || "text"; if (type === "number") el.step = a; if (type === "range") { el.min = a; el.max = b; el.step = st; } }
+    const get = () => k === "_leak" ? (C.light_leak ? C.light_leak[1] : 0) : k === "_cta_start" ? (C.cta_at || []).includes("start") : k === "_cta_end" ? (C.cta_at || []).includes("end") : C[k];
+    let v = get(); if (k === "normalize_lufs") v = v == null ? "asli (tanpa normalisasi)" : "-14 LUFS (YouTube)";
+    if (type === "check") el.checked = !!v; else el.value = v ?? "";
+    el.oninput = () => {
+      let val = type === "check" ? el.checked : (type === "number" || type === "range") ? parseFloat(el.value) : el.value;
+      if (k === "_leak") C.light_leak = val > 0 ? ["light_leak", val] : null;
+      else if (k === "_cta_start" || k === "_cta_end") { const w = k === "_cta_start" ? "start" : "end"; const s2 = new Set(C.cta_at || []); val ? s2.add(w) : s2.delete(w); C.cta_at = [...s2]; }
+      else if (k === "normalize_lufs") C[k] = val.startsWith("-14") ? -14 : null;
+      else C[k] = val;
+      if (k === "bg_blur" || k === "bg_dim") bgCache = {};
+      if (k === "template") vinylCache = {};
+      if (k === "accent_color") { vinylCache = {}; }
+      $("#saved").textContent = "Belum disimpan";
+    };
+    L.appendChild(el); f.appendChild(L);
+  }
+}
+function overlayEditor() {
+  const box = document.createElement("div");
+  const draw = () => {
+    box.innerHTML = '<div class="small">Partikel (nama, opasitas)</div>';
+    (C.particle_overlays || []).forEach((o, i) => {
+      const r = document.createElement("div"); r.className = "ovl";
+      const s = document.createElement("select"); OVERLAYS.forEach(n => s.add(new Option(n, n))); s.value = o[0];
+      const n = document.createElement("input"); n.type = "number"; n.step = 0.05; n.min = 0; n.max = 1; n.value = o[1];
+      const x = document.createElement("button"); x.textContent = "✕";
+      s.onchange = () => { o[0] = s.value; }; n.oninput = () => { o[1] = parseFloat(n.value) || 0; }; x.onclick = () => { C.particle_overlays.splice(i, 1); draw(); };
+      r.append(s, n, x); box.appendChild(r);
+    });
+    const add = document.createElement("button"); add.textContent = "+ partikel"; add.onclick = () => { (C.particle_overlays = C.particle_overlays || []).push(["dust", 0.4]); draw(); }; box.appendChild(add);
+  };
+  draw(); return box;
+}
+
+// ===================================================== analisis audio (meniru analyze() di engine)
+const NB = 64; let bidx = null;
+function setupBands() {
+  const sr = actx.sampleRate, n = analyser.frequencyBinCount, edges = [];
+  for (let i = 0; i <= NB; i++) edges.push(50 * Math.pow(6000 / 50, i / NB));
+  bidx = []; for (let i = 0; i < NB; i++) { let a = Math.floor(edges[i] / (sr / 2) * n), b = Math.max(a + 1, Math.floor(edges[i + 1] / (sr / 2) * n)); bidx.push([a, b]); }
+}
+function analyse(dt) {
+  if (!analyser || au.paused) { for (let i = 0; i < NB; i++) sm[i] *= Math.pow(0.86, dt * 30); pulse *= Math.exp(-dt / 0.14); return; }
+  if (!bidx) setupBands();
+  analyser.getFloatFrequencyData(fbuf);
+  const k = dt * 30;
+  for (let i = 0; i < NB; i++) {
+    const [a, b] = bidx[i]; let m = 0; for (let j = a; j < b; j++) m += Math.pow(10, fbuf[j] / 20); m /= (b - a);
+    const db = 20 * Math.log10(m + 1e-9);
+    ref[i] = Math.max(db, ref[i] - 0.6 * dt);
+    const lv = Math.pow(Math.min(Math.max((db - (ref[i] - 45)) / 45, 0), 1), 1.6);
+    sm[i] = lv > sm[i] ? sm[i] + (lv - sm[i]) * (1 - Math.pow(0.25, k)) : sm[i] * Math.pow(0.86, k) + lv * (1 - Math.pow(0.86, k));
+  }
+  // dentuman bass 30-150 Hz -> pulse (onset + ambang adaptif)
+  const sr = actx.sampleRate, n = analyser.frequencyBinCount; let e = 0, c = 0;
+  for (let j = Math.floor(30 / (sr / 2) * n); j <= Math.ceil(150 / (sr / 2) * n); j++) { e += Math.pow(10, fbuf[j] / 20); c++; }
+  const lb = Math.log(e / c + 1e-9), on = lastBass === null ? 0 : Math.max(0, lb - lastBass); lastBass = lb;
+  bassHist.push(on); if (bassHist.length > 60) bassHist.shift();
+  const mean = bassHist.reduce((a, b) => a + b, 0) / bassHist.length, sd = Math.sqrt(bassHist.reduce((a, b) => a + (b - mean) ** 2, 0) / bassHist.length);
+  pulse *= Math.exp(-dt / 0.14);
+  if (on > mean + 1.5 * sd && on > 0.12) pulse = Math.max(pulse, 0.85);
+}
+
+// ===================================================== aset gambar (cache)
+let coverCache = {}, vinylCache = {};
+// ===================================================== background video (maju-mundur / loop), sama logika dengan engine
+let vids = {};
+const isVid = f => /\.(mp4|mov|webm|mkv|m4v)$/i.test(f || "");
+function vidMode(v) { const m = C.bg_video_loop; if (m === "pingpong" || m === "loop") return m === "pingpong" && v.dur > 60 ? "loop" : m; return v.dur <= (C.bg_video_pingpong_max || 30) ? "pingpong" : "loop"; }
+function makeVid(rel) {
+  // el = video asli (loop maju, langsung jalan). Untuk mode maju-mundur, aplikasi membuat sekali klip "maju+mundur" pakai ffmpeg
+  // (disimpan di _cache), lalu klip itu diputar loop biasa oleh browser: mulus, tanpa seek per frame.
+  const mk = src => { const e = document.createElement("video"); e.muted = true; e.defaultMuted = true; e.volume = 0; e.playsInline = true; e.preload = "auto"; e.loop = true; e.src = src; return e; };
+  const el = mk(media(rel));
+  const still = document.createElement("canvas"); still.width = 640; still.height = 360; still.complete = false; still.naturalWidth = 0; still.naturalHeight = 0;
+  const v = {el, pp: null, dur: 0, still, mode: "loop", rel}; vids[rel] = v;
+  el.addEventListener("loadeddata", () => {
+    v.dur = el.duration || 0; v.mode = vidMode(v);
+    still.getContext("2d").drawImage(el, 0, 0, 640, 360); Object.assign(still, {complete: true, naturalWidth: 640, naturalHeight: 360}); coverCache = {};
+    if (v.mode === "pingpong") preparePP(v);
+  }, {once: true});
+  return still;
+}
+async function preparePP(v) {
+  if (v.ppAsked) return; v.ppAsked = true;
+  for (let i = 0; i < 400 && vids[v.rel] === v; i++) {
+    let r; try { r = await fetch(`/api/pingpong/${encodeURIComponent(cur)}/${v.rel.split("/").map(encodeURIComponent).join("/")}`).then(x => x.json()); } catch (e) { r = {}; }
+    if (r.error) { v.ppErr = r.error; $("#upstat").textContent = "Preview maju-mundur gagal dibuat (video tetap jalan maju): " + r.error; return; }
+    if (r.ready) {
+      const e = document.createElement("video"); Object.assign(e, {muted: true, defaultMuted: true, volume: 0, playsInline: true, preload: "auto", loop: true}); e.src = media(r.url);
+      e.addEventListener("canplaythrough", () => { if (vids[v.rel] === v) { v.pp = e; v.el.pause(); if (/maju-mundur/.test($("#upstat").textContent)) $("#upstat").textContent = "Preview maju-mundur siap ✓"; } }, {once: true});
+      return;
+    }
+    if (i === 0) $("#upstat").textContent = "Menyiapkan preview maju-mundur video (sekali saja)...";
+    await new Promise(z => setTimeout(z, 1500));
+  }
+}
+const vbuf = document.createElement("canvas"); vbuf.width = 640; vbuf.height = 360;
+function vidFrame(rel, u) {
+  const v = vids[rel]; if (!v || !v.dur) return null;
+  const m = vidMode(v); if (m !== v.mode) { v.mode = m; if (m === "pingpong") preparePP(v); }
+  const usePP = v.mode === "pingpong" && v.pp;
+  const el = usePP ? v.pp : v.el, D = el.duration || v.dur;
+  if (!usePP && v.pp && !v.pp.paused) v.pp.pause();
+  const target = Math.max(0, u) % D; let d = Math.abs(el.currentTime - target); d = Math.min(d, D - d);
+  if (d > 1.0 && !el.seeking) el.currentTime = target;            // hanya seek kalau beda jauh (ganti lagu / geser timeline)
+  if (!au.paused && el.paused) el.play().catch(() => {}); if (au.paused && !el.paused) el.pause();
+  const src = el.readyState >= 2 ? el : v.still;
+  if (!(C.bg_video_blur > 0)) return {direct: src};                 // tanpa blur: gambar langsung ke kanvas 1920 (tajam)
+  const x = vbuf.getContext("2d"); x.filter = `blur(${(C.bg_video_blur || 0) * 640 / 2304}px) brightness(${C.bg_video_dim ?? 0.85})`;
+  x.drawImage(src, -6, -6, 652, 372); x.filter = "none"; return vbuf;
+}
+function bgFor(i) {
+  const s = info.songs[i]; const key = s.image + "|" + C.bg_blur + "|" + C.bg_dim;
+  if (bgCache[key]) return bgCache[key];
+  const im = imgs[s.image]; if (!im || !im.complete || !im.naturalWidth) return null;
+  const sc = Math.max(W * 1.2 / im.naturalWidth, H * 1.2 / im.naturalHeight), w = Math.round(im.naturalWidth * sc), h = Math.round(im.naturalHeight * sc);
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d");
+  x.filter = `blur(${C.bg_blur}px) brightness(${C.bg_dim})`; x.drawImage(im, -40, -40, w + 80, h + 80);
+  return bgCache[key] = c;
+}
+function coverFor(i, size, r) {
+  const s = info.songs[i]; const key = s.image + "|" + size + "|" + r; if (coverCache[key]) return coverCache[key];
+  const im = imgs[s.image]; const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d");
+  if (r) { x.beginPath(); x.roundRect(0, 0, size, size, r); x.clip(); }
+  if (im && im.complete && im.naturalWidth) { const m = Math.min(im.naturalWidth, im.naturalHeight); x.drawImage(im, (im.naturalWidth - m) / 2, (im.naturalHeight - m) / 2, m, m, 0, 0, size, size); }
+  else { x.fillStyle = "#282830"; x.fillRect(0, 0, size, size); return c; }
+  if (r) { x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 2; x.beginPath(); x.roundRect(1, 1, size - 2, size - 2, r); x.stroke(); }
+  return coverCache[key] = c;
+}
+function vinylFor(key, V, labelCanvas) {
+  if (vinylCache[key]) return vinylCache[key];
+  const c = document.createElement("canvas"); c.width = c.height = V; const x = c.getContext("2d"), R = V / 2;
+  x.fillStyle = "#0d0d0f"; x.beginPath(); x.arc(R, R, R, 0, 7); x.fill();
+  for (let r = V * 0.19 / 2 * 2, i = 0; r < R - 3; r += 2.5, i++) { x.strokeStyle = i % 2 ? "#222226" : "#161619"; x.lineWidth = 1; x.beginPath(); x.arc(R, R, r, 0, 7); x.stroke(); }
+  x.strokeStyle = "#46464e"; x.lineWidth = 2.5; x.beginPath(); x.arc(R, R, R - 2, 0, 7); x.stroke();
+  const L = V * 0.36; x.save(); x.beginPath(); x.arc(R, R, L / 2, 0, 7); x.clip();
+  if (labelCanvas) x.drawImage(labelCanvas, R - L / 2, R - L / 2, L, L); else { x.fillStyle = C.accent_color; x.fillRect(R - L / 2, R - L / 2, L, L); }
+  x.restore();
+  x.fillStyle = "rgba(255,255,255,.67)"; x.beginPath(); x.ellipse(R - L * 0.42 + 4.5, R, 4.5, 4.5, 0, 0, 7); x.fill();
+  x.fillStyle = "#080808"; x.beginPath(); x.arc(R, R, V * 0.014, 0, 7); x.fill();
+  return vinylCache[key] = c;
+}
+function sheen(cx, cy, V, a) {
+  ctx.save(); ctx.globalAlpha = a; ctx.filter = `blur(${V * 0.02}px)`;
+  for (const [a0, a1, al] of [[205, 240, 0.27], [25, 60, 0.16]]) {
+    ctx.fillStyle = `rgba(255,255,255,${al})`; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, V / 2, a0 * Math.PI / 180, a1 * Math.PI / 180); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+function heartPath(cx, cy, size) {
+  ctx.beginPath();
+  for (let i = 0; i <= 60; i++) { const t = i / 60 * Math.PI * 2; const x = 16 * Math.sin(t) ** 3, y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); const px = cx + x / 34 * size, py = cy + (y + 2.5) / 31 * size; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+  ctx.closePath();
+}
+
+// ===================================================== partikel (versi sederhana pustaka overlay)
+const PART = {};
+function particles(name, op, t) {
+  if (name === "coffee_steam" || name === "candle") return;
+  if (!PART[name]) { const r = rng(name.length * 977); const n = {dust: 160, snow: 220, fireflies: 45, stars: 140, rain: 260, embers: 90, bokeh: 34, hearts: 34}[name] || 60;
+    PART[name] = Array.from({length: n}, () => ({x: r() * W, y: r() * H, s: r(), p: r() * 6.28, b: 0.35 + r() * 0.65, v: 1 + Math.floor(r() * 2)})); }
+  const L = 8, u = (t % L) / L; ctx.save(); ctx.globalCompositeOperation = "screen";
+  for (const q of PART[name]) {
+    let x = q.x, y = q.y, rad = 2, col = "255,255,255", a = q.b * op * (0.55 + 0.45 * Math.sin(6.283 * 2 * u + q.p));
+    if (name === "snow") { y = (q.y + q.v * H * u) % H; x = q.x + 22 * q.s * Math.sin(6.283 * u + q.p); rad = 1 + q.s * 3; }
+    else if (name === "rain") { y = (q.y + (4 + q.v * 2) * H * u) % H; ctx.strokeStyle = `rgba(${col},${a * 0.6})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 52); ctx.stroke(); continue; }
+    else if (name === "embers") { y = (q.y - q.v * H * u + H) % H; x += 26 * q.s * Math.sin(6.283 * u + q.p); col = "255,170,70"; rad = 2 + q.s * 4; }
+    else if (name === "fireflies") { x += 40 * q.s * Math.sin(6.283 * u + q.p); y += 30 * Math.cos(6.283 * u + q.p); col = "220,255,120"; rad = 3 + q.s * 4; }
+    else if (name === "bokeh") { x += 30 * Math.sin(6.283 * u + q.p); rad = 28 + q.s * 64; col = ["255,200,140", "200,160,255", "140,220,255", "255,255,180"][Math.floor(q.s * 4)]; ctx.fillStyle = `rgba(${col},${a * 0.3})`; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill(); continue; }
+    else if (name === "hearts") { y = (q.y - q.v * H * u + H) % H; x += 25 * Math.sin(6.283 * 2 * u + q.p); ctx.fillStyle = `rgba(255,${120 + q.s * 80 | 0},${160 + q.s * 60 | 0},${a})`; heartPath(x, y, 14 + q.s * 22); ctx.fill(); continue; }
+    else if (name === "dust") { x += 18 * q.s * Math.sin(6.283 * u + q.p); y = (q.y - 0.3 * H * u * q.s + H) % H; rad = 1.5 + q.s * 3; }
+    else if (name === "stars") { rad = 1.5 + q.s * 3; }
+    ctx.fillStyle = `rgba(${col},${a})`; ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+function lightLeak(op, t) {
+  ctx.save(); ctx.globalCompositeOperation = "screen";
+  const pal = ["255,120,60", "255,170,40", "255,80,120", "255,200,80", "255,120,150"];
+  for (let i = 0; i < 5; i++) { const x = W * (0.15 + 0.18 * i) + 300 * Math.cos(t * 0.6 + i), y = H * (0.3 + 0.1 * (i % 3)) + 180 * Math.sin(t * 0.8 + i * 2);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 520); g.addColorStop(0, `rgba(${pal[i]},${op * 0.9})`); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+}
+
+// ===================================================== layout (angka sama dengan CukmaiRenderer)
+const CS = 400, CX0 = 120, CY0 = 108;
+function tlGeom(n) { const R = (C.layout_side || "kiri") === "kanan", rows = Math.max(1, Math.ceil(n / 2)), rh = rows <= 8 ? 58 : Math.max(30, Math.floor(470 / rows)), w = 840, h = 78 + rows * rh + 26; return {rows, rh, w, h, x0: R ? W - 1000 - w : 1000, y0: Math.max(222, Math.floor(470 - h / 2)), colw: 410}; }
+
+function drawFrame(u, D, t) {
+  const n = info ? info.songs.length : 0; if (!n) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#ffd34d"; ctx.textAlign = "center"; ctx.font = "600 56px Poppins, sans-serif";
+    ctx.fillText(info ? "Belum ada lagu" : "Belum ada proyek", W / 2, H / 2 - 40);
+    ctx.fillStyle = "#cfd3dc"; ctx.font = "34px Poppins, sans-serif";
+    ctx.fillText(info ? "Tarik file lagu & gambar ke kotak upload di kiri" : "Klik + Proyek baru di kiri untuk mulai", W / 2, H / 2 + 30);
+    ctx.textAlign = "left"; return; }
+  const k = songIdx, it = C.intro_sec || 0, showIntro = introMode && k === 0;
+  const ui = showIntro && it ? smooth((t - (it - 0.6)) / 0.9) : 1;
+  // background + Ken Burns pelan (tanpa bass)
+  const vrel = info.songs[k].image; ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  const vf = isVid(vrel) ? vidFrame(vrel, u) : null; const bg = vf ? null : (isVid(vrel) ? null : bgFor(k));
+  if (vf && vf.direct) { const e = vf.direct, sw = e.videoWidth || e.width, sh = e.videoHeight || e.height, sc = Math.max(W / sw, H / sh);
+    ctx.drawImage(e, (W - sw * sc) / 2, (H - sh * sc) / 2, sw * sc, sh * sc);
+    const dm = C.bg_video_dim ?? 0.85; if (dm < 1) { ctx.fillStyle = `rgba(0,0,0,${1 - dm})`; ctx.fillRect(0, 0, W, H); } }
+  else if (vf) ctx.drawImage(vf, 0, 0, W, H);
+  if (bg) { const r = rng(1000 + k), z0 = 1.04 + r() * 0.1, z1 = 1.14 - r() * 0.1, e = smooth(u / Math.max(D, 1)), z = z0 + (z1 - z0) * e;
+    const s = Math.max(W / bg.width, H / bg.height) * z, w = bg.width * s, h = bg.height * s;
+    const px = (r() - 0.5) * 0.12 + ((r() - 0.5) * 0.12) * e, py = (r() - 0.5) * 0.12;
+    ctx.drawImage(bg, (W - w) / 2 + px * (w - W), (H - h) / 2 + py * (h - H), w, h); }
+  if (C.light_leak) lightLeak(C.light_leak[1], t);
+  for (const [nm, op] of C.particle_overlays || []) particles(nm, op, t);
+  // vignette
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, W * 0.62); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.45)"); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.globalAlpha = ui;
+  const tpl = C.template || "vinyl_classic";
+  if (tpl === "vinyl_classic") {
+    if (C.spectrum_style !== "none") drawSpectrum();
+    drawLeft(k, u, D, t);
+    if (C.enable_tracklist) drawTracklist(k);
+    drawLogo(t);
+  } else drawTemplate(tpl, k, u, D, t, n);
+  drawRunning(t);
+  ctx.restore();
+  if (showIntro && it && t <= it) drawGreeting(t, it);
+  drawCTA(u, D, t, showIntro);
+}
+
+function drawTimeline(bx, by, bw, u, D, h = 6, showTime = true) {
+  const p = Math.min(Math.max(u / Math.max(D, 1e-3), 0), 1), wp = Math.round(bw * p);
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(bx, by, bw, h);
+  ctx.fillStyle = C.accent_color; ctx.fillRect(bx, by, wp, h);
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx + wp, by + h / 2, 9, 0, 7); ctx.fill();
+  if (showTime) {
+    ctx.save(); shadowOn(.5, 6); ctx.font = "600 24px Poppins"; ctx.fillStyle = "rgba(255,255,255,.9)";
+    ctx.fillText(fmt(u), bx, by + h + 32); ctx.textAlign = "right"; ctx.fillText(fmt(D), bx + bw, by + h + 32); ctx.restore();
+  }
+}
+
+function drawList1Col(x0, y0, w, rh, vis, k) {
+  const n = info.songs.length, start = Math.max(0, Math.min(k - Math.floor(vis / 2), n - vis));
+  const fs = Math.max(18, Math.floor(rh * 0.38));
+  for (let idx = 0; idx < vis && start + idx < n; idx++) {
+    const j = start + idx, y = y0 + idx * rh, hh = rh - 6, act = j === k;
+    if (act) { rr(x0, y, w, hh, hh / 2); ctx.fillStyle = rgba(C.accent_color, 0.23); ctx.fill(); ctx.strokeStyle = rgba(C.accent_color, 0.82); ctx.lineWidth = 2; ctx.stroke(); }
+    const yy = y + hh / 2 + fs * 0.34, [tit, art] = splitTitle(cleanTitle(info.songs[j].stem));
+    ctx.font = `700 ${Math.max(18, Math.floor(rh * 0.36))}px Poppins`; ctx.fillStyle = act ? C.accent_color : "rgba(255,255,255,.58)";
+    ctx.fillText(String(j + 1).padStart(2, "0"), x0 + 18, yy);
+    ctx.font = `600 ${fs}px Poppins`; ctx.fillStyle = act ? "#fff" : "rgba(255,255,255,.72)";
+    ctx.fillText(fitText(art && w > 520 ? `${tit} — ${art}` : tit, w - 125), x0 + 64, yy);
+    if (act) { ctx.fillStyle = C.accent_color; [3, 12, 26].forEach((b, q) => { const bh = 6 + sm[b] * Math.max(8, hh - 20); ctx.fillRect(x0 + w - 42 + q * 9, y + hh / 2 + 10 - bh, 5, bh); }); }
+  }
+}
+
+function drawSpectrum(box) {
+  const [x0, y0, bw, bh] = box || [60, 905, 1800, 110];
+  const st = (C.template === "center_vinyl" && C.spectrum_style !== "none") ? "circular" : C.spectrum_style;
+  if (st === "none") return;
+  const g = ctx.createLinearGradient(0, y0 + bh, 0, y0); g.addColorStop(0, C.spectrum_color); g.addColorStop(1, C.spectrum_color2 || C.spectrum_color);
+  ctx.save(); ctx.fillStyle = g; ctx.strokeStyle = g; ctx.shadowColor = C.spectrum_color; ctx.shadowBlur = 10 + 14 * pulse; ctx.globalAlpha *= 0.9;
+  if (st === "circular") {
+    const cx = W / 2, cy = C.template === "center_vinyl" ? 370 : H / 2 - 40, r0 = 150 * (1 + 0.06 * pulse);
+    ctx.beginPath(); ctx.arc(cx, cy, r0 - 8, 0, 7); ctx.lineWidth = 3; ctx.stroke();
+    for (let i = 0; i < NB * 2; i++) {
+      const bi = i < NB ? i : NB * 2 - 1 - i, ang = (i / (NB * 2)) * Math.PI * 2 - Math.PI / 2, len = sm[bi] * 105 + 3;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0);
+      ctx.lineTo(cx + Math.cos(ang) * (r0 + len), cy + Math.sin(ang) * (r0 + len)); ctx.lineWidth = 5; ctx.stroke();
+    }
+    ctx.restore(); return;
+  }
+  if (st === "wave") {
+    ctx.beginPath(); ctx.moveTo(x0, y0 + bh);
+    for (let i = 0; i <= 200; i++) { const f = i / 200 * (NB - 1), a = Math.floor(f), v = sm[a] + (sm[Math.min(a + 1, NB - 1)] - sm[a]) * (f - a); ctx.lineTo(x0 + i / 200 * bw, y0 + bh - (v * (bh - 6) + 3)); }
+    ctx.lineTo(x0 + bw, y0 + bh); ctx.globalAlpha *= 0.5; ctx.fill(); ctx.globalAlpha /= 0.5; ctx.lineWidth = 5; ctx.stroke(); ctx.restore(); return;
+  }
+  const nb = st === "bars_center" ? NB * 2 : NB, w = bw / nb;
+  for (let i = 0; i < nb; i++) {
+    const bi = st === "bars_center" ? (i < NB ? NB - 1 - i : i - NB) : i, v = sm[bi];
+    if (st === "bars_mirror") { const hh = v * (bh / 2 - 4) + 2; ctx.fillRect(x0 + i * w, y0 + bh / 2 - hh, w * 0.62, hh * 2); continue; }
+    const hh = v * (bh - 4) + 3;
+    if (st === "dots") { for (let y = 0; y < hh; y += 12) ctx.fillRect(x0 + i * w, y0 + bh - y - 8, w * 0.62, 8); continue; }
+    ctx.fillRect(x0 + i * w, y0 + bh - hh, w * 0.62, hh);
+  }
+  ctx.restore();
+}
+
+function drawTemplate(tpl, k, u, D, t, n) {
+  const [tit, art] = splitTitle(cleanTitle(info.songs[k].stem)), pad2 = x => String(x).padStart(2, "0");
+  if (tpl === "cinema_minimal") {
+    const gr = ctx.createLinearGradient(0, H - 380, 0, H); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,.85)");
+    ctx.fillStyle = gr; ctx.fillRect(0, H - 380, W, 380);
+    drawSpectrum([72, 960, 1776, 52]);
+    ctx.drawImage(coverFor(k, 128, 18), 72, 796);
+    ctx.save(); shadowOn(); ctx.font = "600 20px Poppins"; ctx.fillStyle = C.accent_color; ctx.fillText(`NOW PLAYING • ${pad2(k + 1)} / ${pad2(n)}`, 224, 822);
+    ctx.font = "700 42px Poppins"; ctx.fillStyle = "#fff"; ctx.fillText(fitText(tit, 920), 224, 872);
+    if (art) { ctx.font = "500 26px Poppins"; ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fillText(fitText(art, 920), 224, 912); } ctx.restore();
+    if (k + 1 < n) { const [nt] = splitTitle(cleanTitle(info.songs[k + 1].stem)); rr(W - 612, 846, 540, 54, 27); ctx.fillStyle = "rgba(0,0,0,.58)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.3)"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = "600 20px Poppins"; ctx.fillStyle = C.accent_color; ctx.fillText("NEXT", W - 590, 880); ctx.font = "600 22px Poppins"; ctx.fillStyle = "#fff"; ctx.fillText(fitText(nt, 420), W - 520, 880); }
+    drawTimeline(72, 944, 1776, u, D, 4, false); drawLogo(t);
+  } else if (tpl === "center_vinyl") {
+    drawSpectrum([700, 110, 520, 520]);
+    const vin = vinylFor("cv" + k + C.accent_color, 290, coverFor(k, 260, 0));
+    ctx.save(); ctx.translate(W / 2, 370); ctx.rotate(2 * Math.PI * C.vinyl_rpm / 60 * t); ctx.drawImage(vin, -145, -145); ctx.restore(); sheen(W / 2, 370, 290, 0.9);
+    ctx.save(); shadowOn(); ctx.textAlign = "center"; ctx.font = "600 22px Poppins"; ctx.fillStyle = C.accent_color; ctx.fillText(`NOW PLAYING • ${pad2(k + 1)} / ${pad2(n)}`, W / 2, 676);
+    ctx.font = "700 52px Poppins"; ctx.fillStyle = "#fff"; ctx.fillText(fitText(tit, 1220), W / 2, 738);
+    if (art) { ctx.font = "500 30px Poppins"; ctx.fillStyle = "rgba(255,255,255,.82)"; ctx.fillText(fitText(art, 1220), W / 2, 786); } ctx.restore();
+    drawTimeline((W - 760) / 2, 830, 760, u, D); drawLogo(t);
+  } else if (tpl === "glass_card") {
+    drawSpectrum([120, 895, 1680, 95]);
+    rr(120, 165, 640, 695, 32); ctx.fillStyle = "rgba(10,12,18,.56)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.drawImage(coverFor(k, 330, 22), 275, 205);
+    ctx.save(); ctx.textAlign = "center"; ctx.font = "700 36px Poppins"; ctx.fillStyle = "#fff"; ctx.fillText(fitText(tit, 550), 440, 594);
+    if (art) { ctx.font = "500 24px Poppins"; ctx.fillStyle = "rgba(255,255,255,.78)"; ctx.fillText(fitText(art, 550), 440, 636); } ctx.restore();
+    drawTimeline(170, 682, 540, u, D);
+    ctx.fillStyle = C.accent_color; ctx.beginPath(); ctx.arc(440, 792, 34, 0, 7); ctx.fill();
+    ctx.fillStyle = "#12141a"; ctx.fillRect(429, 778, 8, 28); ctx.fillRect(443, 778, 8, 28);
+    if (C.enable_tracklist) {
+      rr(810, 165, 990, 695, 32); ctx.fillStyle = "rgba(10,12,18,.52)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.15)"; ctx.stroke();
+      ctx.font = "700 28px Poppins"; ctx.fillStyle = C.accent_color; ctx.fillText(C.tracklist_title || "TRACKLIST", 845, 222);
+      ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.fillRect(845, 236, 920, 2); drawList1Col(845, 255, 920, 72, 8, k);
+    }
+    drawLogo(t, W - 170, 34, 110);
+  } else if (tpl === "lofi_cafe") {
+    drawSpectrum([920, 900, 940, 95]);
+    const btxt = (C.radio_badge || "CHILL RADIO").toUpperCase(); ctx.font = "700 22px Poppins"; const bw = ctx.measureText(btxt).width + 82;
+    rr(64, 52, bw, 52, 26); ctx.fillStyle = "rgba(14,15,20,.72)"; ctx.fill(); ctx.strokeStyle = rgba(C.accent_color, 0.7); ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = `rgba(255,70,70,${0.45 + 0.55 * Math.abs(Math.sin(t * 2.5))})`; ctx.beginPath(); ctx.arc(88, 78, 7, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(btxt, 114, 86);
+    rr(64, 710, 224, 264, 12); ctx.fillStyle = "#f6f2ea"; ctx.fill(); ctx.drawImage(coverFor(k, 200, 6), 76, 722);
+    ctx.font = "600 18px Poppins"; ctx.fillStyle = "#373430"; ctx.fillText(`TRACK ${pad2(k + 1)}/${pad2(n)}`, 80, 954);
+    ctx.save(); shadowOn(); ctx.font = "600 20px Poppins"; ctx.fillStyle = C.accent_color; ctx.fillText("NOW PLAYING", 312, 766);
+    ctx.font = "700 40px Poppins"; ctx.fillStyle = "#fff"; ctx.fillText(fitText(tit, 560), 312, 816);
+    if (art) { ctx.font = "500 26px Poppins"; ctx.fillStyle = "rgba(255,255,255,.8)"; ctx.fillText(fitText(art, 560), 312, 858); } ctx.restore();
+    drawTimeline(312, 892, 540, u, D);
+    if (C.enable_tracklist) {
+      rr(W - 544, 210, 480, 326, 24); ctx.fillStyle = "rgba(10,12,18,.56)"; ctx.fill();
+      ctx.font = "700 22px Poppins"; ctx.fillStyle = C.accent_color; ctx.fillText(C.tracklist_title || "TRACKLIST", W - 520, 250);
+      drawList1Col(W - 524, 278, 440, 50, 5, k);
+    }
+    drawLogo(t, W - 184, 46, 120);
+  } else if (tpl === "cassette_retro") {
+    drawSpectrum([100, 885, 1720, 105]);
+    const cx = 120, cy = 175;
+    rr(cx, cy, 700, 440, 28); ctx.fillStyle = "rgba(24,26,33,.95)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 3; ctx.stroke();
+    rr(cx + 48, cy + 34, 604, 114, 14); ctx.fillStyle = "#f4edde"; ctx.fill();
+    ctx.fillStyle = C.accent_color; ctx.fillRect(cx + 48, cy + 34, 604, 30);
+    ctx.font = "700 18px Poppins"; ctx.fillStyle = "#14161c"; ctx.fillText(`SIDE A • TRACK ${pad2(k + 1)} / ${pad2(n)}`, cx + 66, cy + 56);
+    ctx.font = "700 34px Poppins"; ctx.fillText(fitText(tit, 568), cx + 66, cy + 102);
+    if (art) { ctx.font = "500 22px Poppins"; ctx.fillStyle = "#50525c"; ctx.fillText(fitText(art, 568), cx + 66, cy + 134); }
+    rr(cx + 130, cy + 160, 440, 130, 22); ctx.fillStyle = "#0a0b0f"; ctx.fill(); ctx.strokeStyle = rgba(C.accent_color, 0.7); ctx.stroke();
+    for (const [sx, mul] of [[cx + 210, 1], [cx + 490, 1.15]]) {
+      ctx.save(); ctx.translate(sx, cy + 225); ctx.rotate(-2 * Math.PI * 0.65 * t * mul);
+      ctx.fillStyle = "#2a221e"; ctx.beginPath(); ctx.arc(0, 0, 50, 0, 7); ctx.fill(); ctx.strokeStyle = C.accent_color; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = "#ebeef5"; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.fill();
+      ctx.fillStyle = "#12141a"; ctx.beginPath(); ctx.arc(0, 0, 16, 0, 7); ctx.fill();
+      for (let q = 0; q < 6; q++) { ctx.rotate(Math.PI / 3); ctx.fillRect(12, -3, 12, 6); }
+      ctx.restore();
+    }
+    drawTimeline(cx, cy + 475, 700, u, D); if (C.enable_tracklist) drawTracklist(k); drawLogo(t);
+  } else if (tpl === "lyric_focus") {
+    drawSpectrum([120, 910, 1680, 90]);
+    rr(60, 40, 1800, 116, 24); ctx.fillStyle = "rgba(10,12,18,.58)"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.16)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.drawImage(coverFor(k, 84, 14), 80, 56);
+    ctx.font = "600 18px Poppins"; ctx.fillStyle = C.accent_color; ctx.fillText(`LYRICS • ${pad2(k + 1)} / ${pad2(n)}`, 184, 76);
+    ctx.font = "700 34px Poppins"; ctx.fillStyle = "#fff"; ctx.fillText(fitText(tit, 880), 184, 114);
+    if (art) { ctx.font = "500 22px Poppins"; ctx.fillStyle = "rgba(255,255,255,.78)"; ctx.fillText(fitText(art, 880), 184, 142); }
+    drawTimeline(1130, 88, 560, u, D); drawLogo(t, 1744, 53, 90);
+    ctx.save(); ctx.textAlign = "center"; ctx.font = "700 44px Poppins"; ctx.fillStyle = "rgba(255,255,255,.35)";
+    ctx.fillText("[ Area lirik karaoke besar — dirender di Kaggle ]", W / 2, 560); ctx.restore();
+  } else if (tpl === "split_magazine") {
+    ctx.fillStyle = "rgba(14,16,22,.90)"; ctx.fillRect(0, 0, 760, H - 58);
+    ctx.fillStyle = C.accent_color; ctx.fillRect(760, 0, 3, H - 58);
+    drawSpectrum([810, 920, 1050, 88]);
+    drawLogo(t, 60, 46, 96);
+    ctx.font = "700 24px Poppins"; ctx.fillStyle = C.accent_color; ctx.fillText((C.channel_name || "").toUpperCase(), 174, 102);
+    ctx.font = "600 22px Poppins"; ctx.fillText(`TRACK ${pad2(k + 1)} / ${pad2(n)}`, 60, 206);
+    ctx.font = "700 46px Poppins"; ctx.fillStyle = "#fff"; ctx.fillText(fitText(tit, 630), 60, 266);
+    if (art) { ctx.font = "500 26px Poppins"; ctx.fillStyle = "rgba(255,255,255,.74)"; ctx.fillText(fitText(art, 630), 60, 314); }
+    drawTimeline(60, 405, 636, u, D); if (C.enable_tracklist) drawList1Col(54, 488, 640, 54, 9, k);
+  }
+}
+
+function shadowOn(a = 0.6, b = 8) { ctx.shadowColor = `rgba(0,0,0,${a})`; ctx.shadowBlur = b; ctx.shadowOffsetY = 2; }
+function shadowOff() { ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
+
+function drawLeft(k, u, D, t) {
+  const s = info.songs[k]; const [tit, art] = splitTitle(cleanTitle(s.stem));
+  const R = (C.layout_side || "kiri") === "kanan", CX0 = R ? W - 120 - CS : 120, TX = R ? W - 120 : 120;
+  if (C.show_vinyl) {
+    const V = Math.round(CS * 0.95), vin = vinylFor("v" + k + C.accent_color, V, coverFor(k, 300, 0));
+    const slide = 0.25 + 0.75 * ease((u + 0.3) / 1.4), cx = CX0 + CS / 2 + (R ? -1 : 1) * slide * CS * 0.52, cy = CY0 + CS / 2;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(2 * Math.PI * C.vinyl_rpm / 60 * t); ctx.drawImage(vin, -V / 2, -V / 2); ctx.restore();
+    sheen(cx, cy, V, 0.9);
+  }
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,.75)"; ctx.shadowBlur = 36; ctx.shadowOffsetY = 7; ctx.drawImage(coverFor(k, CS, 26), CX0, CY0); ctx.restore();
+  // NOW PLAYING
+  ctx.save(); shadowOn(); ctx.textBaseline = "alphabetic";
+  ctx.font = "600 24px Poppins"; const numTxt = `•  ${String(k + 1).padStart(2, "0")} / ${String(info.songs.length).padStart(2, "0")}`;
+  const lw = ctx.measureText("NOW PLAYING").width, nw = ctx.measureText(numTxt).width, lx = R ? TX - (lw + 4 + nw) : TX;
+  ctx.fillStyle = C.accent_color; ctx.fillText("NOW PLAYING", lx, 569); ctx.fillStyle = "rgba(255,255,255,.78)"; ctx.fillText(numTxt, lx + lw + 4, 569);
+  if (R) ctx.textAlign = "right";
+  ctx.font = "700 54px Poppins"; ctx.fillStyle = "#fff"; ctx.fillText(fitText(tit, 760), TX, 631);
+  if (art) { ctx.font = "500 32px Poppins"; ctx.fillStyle = "rgba(255,255,255,.78)"; ctx.fillText(fitText(art, 760), TX, 681); }
+  ctx.textAlign = "left";
+  ctx.restore();
+  // timeline
+  const bx = R ? W - 122 - 640 : 122, by = CY0 + CS + 200, bw = 640, p = Math.min(Math.max(u / Math.max(D, 1e-3), 0), 1), wp = Math.round(bw * p);
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(bx, by, bw, 6); ctx.fillStyle = C.accent_color; ctx.fillRect(bx, by, wp, 6);
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx + wp, by + 3, 10, 0, 7); ctx.fill();
+  ctx.save(); shadowOn(.5, 6); ctx.font = "600 26px Poppins"; ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillText(fmt(u), bx, by + 48);
+  ctx.textAlign = "right"; ctx.fillText(fmt(D), bx + bw, by + 48); ctx.restore();
+  // hati
+  if (C.enable_hearts) {
+    const nfill = Math.min(5, Math.floor(p * 5 + 1)), hy = by + 66, sc = 1 + 0.05 * Math.min(7, Math.round(pulse * 7));
+    const hx0 = R ? bx + 640 - 5 * 56 + 16 : bx;
+    for (let i = 0; i < 5; i++) { const cx = hx0 + i * 56 + 20, cy = hy + 20;
+      if (i < nfill) { ctx.fillStyle = C.heart_color; heartPath(cx, cy, 40 * sc); ctx.fill(); }
+      else { ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 3; heartPath(cx, cy, 40); ctx.stroke(); } }
+    if (C.heart_particles) {
+      const N = 9, L = 3.2;
+      for (let i = 0; i < N; i++) { const ph = i / N * L, age = ((t + ph) % L) / L, cyc = Math.floor((t + ph) / L), r = rng(i * 7919 + cyc * 31 + 7), sz = [16, 20, 24, 30][Math.floor(r() * 4)];
+        const x = (R ? W - 730 : 400) + r() * 330 + 12 * Math.sin(6.283 * (age * 1.5 + r())) + sz / 2, y = hy + 30 - age * 85 + sz / 2;
+        ctx.save(); ctx.globalAlpha *= Math.pow(Math.sin(Math.PI * age), 1.2) * 0.85; ctx.fillStyle = C.heart_color; heartPath(x, y, sz); ctx.fill(); ctx.restore(); }
+    }
+  }
+}
+
+function drawTracklist(k) {
+  const n = info.songs.length, g = tlGeom(n);
+  ctx.save(); rr(g.x0, g.y0, g.w, g.h, 28); ctx.fillStyle = "rgba(0,0,0,.49)"; ctx.fill(); ctx.restore();
+  ctx.save(); ctx.font = "700 28px Poppins"; ctx.fillStyle = C.accent_color; ctx.fillText(C.tracklist_title || "TRACKLIST", g.x0 + 34, g.y0 + 54);
+  ctx.font = "500 22px Poppins"; ctx.fillStyle = "rgba(255,255,255,.67)"; ctx.textAlign = "right"; ctx.fillText(`${n} lagu`, g.x0 + g.w - 34, g.y0 + 52);
+  ctx.fillStyle = "rgba(255,255,255,.24)"; ctx.fillRect(g.x0 + 30, g.y0 + 66, g.w - 60, 2); ctx.restore();
+  const tf = g.rh >= 50 ? 25 : Math.max(15, Math.floor(g.rh * 0.5));
+  for (let j = 0; j < n; j++) {
+    const col = Math.floor(j / g.rows), row = j % g.rows, x = g.x0 + 20 + col * g.colw, y = g.y0 + 78 + row * g.rh, hh = g.rh - 6, act = j === k;
+    if (act) { rr(x + 1, y + 1, g.colw - 12, hh - 2, (hh - 2) / 2); ctx.fillStyle = rgba(C.accent_color, 0.235); ctx.fill(); ctx.strokeStyle = rgba(C.accent_color, 0.82); ctx.lineWidth = 2; ctx.stroke(); }
+    const yy = y + hh / 2 + 9; const [tit] = splitTitle(cleanTitle(info.songs[j].stem));
+    ctx.font = "700 24px Poppins"; ctx.fillStyle = act ? C.accent_color : "rgba(255,255,255,.59)"; ctx.fillText(String(j + 1).padStart(2, "0"), x + 16, yy);
+    ctx.font = `600 ${tf}px Poppins`; ctx.fillStyle = act ? "#fff" : "rgba(255,255,255,.69)"; ctx.fillText(fitText(tit, g.colw - 120), x + 60, yy);
+    if (act) { ctx.fillStyle = C.accent_color; [3, 12, 26].forEach((b, q) => { const bh = 6 + sm[b] * (hh - 22); ctx.fillRect(x + g.colw - 46 + q * 9, y + hh / 2 + 10 - bh, 5, bh); }); }
+  }
+}
+
+function drawLogo(t, ox, oy, ols) {
+  const ls = ols || 150, x = ox ?? ((C.layout_side || "kiri") === "kanan" ? 60 : W - 60 - ls), y = oy ?? 46; let sx = 1, ang = 0;
+  if (C.logo_anim === "spin") ang = 2 * Math.PI * t / 8; else if (C.logo_anim === "flip") { const ph = t % 6; if (ph < 1.2) sx = Math.cos(Math.PI * 2 * smooth(ph / 1.2)); }
+  ctx.save(); ctx.translate(x + ls / 2, y + ls / 2); ctx.rotate(ang); ctx.scale(Math.max(Math.abs(sx), 0.03), 1);
+  if (logoImg && logoImg.complete && logoImg.naturalWidth) { const s = Math.min(ls / logoImg.naturalWidth, ls / logoImg.naturalHeight); ctx.drawImage(logoImg, -logoImg.naturalWidth * s / 2, -logoImg.naturalHeight * s / 2, logoImg.naturalWidth * s, logoImg.naturalHeight * s); }
+  else { ctx.fillStyle = "rgba(15,15,20,.78)"; ctx.strokeStyle = C.accent_color; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, ls / 2 - 4, 0, 7); ctx.fill(); ctx.stroke();
+    const ini = (C.channel_name || "C").split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "C";
+    ctx.font = `700 ${ls * 0.4}px Poppins`; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ini, 0, 4); }
+  ctx.restore();
+}
+
+function drawRunning(t) {
+  if (!C.running_text) return;
+  const band = 58, y0 = H - band; ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0, y0, W, band); ctx.fillStyle = rgba(C.accent_color, 0.5); ctx.fillRect(0, y0, W, 2);
+  ctx.save(); ctx.font = "600 34px Poppins"; const unit = C.running_text.trim() + "          ", uw = ctx.measureText(unit).width + 32;
+  let x = -((t * C.running_text_speed) % uw) + 16; ctx.textBaseline = "middle";
+  while (x < W) { if (C.running_text_glow) { ctx.shadowColor = C.running_text_glow; ctx.shadowBlur = 14; ctx.fillStyle = C.running_text_color; ctx.fillText(unit, x, y0 + band / 2 + 2); }
+    ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 6; ctx.fillStyle = C.running_text_color; ctx.fillText(unit, x, y0 + band / 2 + 2); x += uw; }
+  ctx.restore();
+}
+
+function drawGreeting(t, it) {
+  const out = 1 - smooth((t - (it - 0.9)) / 0.9); ctx.fillStyle = `rgba(0,0,0,${0.35 * out})`; ctx.fillRect(0, 0, W, H);
+  const gv = 300; ctx.font = "700 104px Poppins"; const nw = ctx.measureText(C.channel_name).width + 32; ctx.font = "600 44px Poppins"; const tw2 = C.channel_tagline ? ctx.measureText(C.channel_tagline).width + 20 : 0;
+  const tw = Math.max(nw, tw2), total = gv + 40 + tw, x0 = (W - total) / 2, cy = H / 2 - 10;
+  const av = ease(t / 0.8) * out, lab = logoImg && logoImg.complete && logoImg.naturalWidth ? (() => { const c = document.createElement("canvas"); c.width = c.height = 200; c.getContext("2d").drawImage(logoImg, 0, 0, 200, 200); return c; })() : null;
+  const vin = vinylFor("g" + C.accent_color + (lab ? "L" : ""), gv, lab);
+  ctx.save(); ctx.globalAlpha = av; ctx.translate(x0 + gv / 2, cy); ctx.rotate(2 * Math.PI * 0.55 * t); ctx.drawImage(vin, -gv / 2, -gv / 2); ctx.restore(); sheen(x0 + gv / 2, cy, gv, av * 0.9);
+  const tx = x0 + gv + 40, pn = ease((t - 0.35) / 0.8);
+  ctx.save(); ctx.globalAlpha = pn * out; ctx.font = "700 104px Poppins"; ctx.lineJoin = "round"; ctx.lineWidth = 10; const [r, g, b] = hex(C.accent_color);
+  ctx.strokeStyle = `rgb(${r * 0.45 | 0},${g * 0.45 | 0},${b * 0.45 | 0})`; shadowOn(.6, 8); const by = cy - 26 + 30 * (1 - pn);
+  ctx.strokeText(C.channel_name, tx + 16, by); shadowOff(); ctx.fillStyle = "#fff"; ctx.fillText(C.channel_name, tx + 16, by); ctx.restore();
+  const ul = ease((t - 0.9) / 0.8); if (ul > 0) { ctx.fillStyle = `rgba(255,255,255,${out})`; ctx.fillRect(tx + 14, cy + 4, tw * ul, 5); }
+  if (C.channel_tagline) { const rv = smooth((t - 1.4) / 1.3); ctx.save(); ctx.beginPath(); ctx.rect(tx, cy + 10, tw * rv, 90); ctx.clip(); ctx.globalAlpha = out; ctx.font = "600 44px Poppins"; shadowOn(.6, 8); ctx.fillStyle = "rgba(255,255,255,.94)"; ctx.fillText(C.channel_tagline, tx + 10, cy + 74); ctx.restore(); }
+}
+
+// CTA greenscreen (kunci hijau di canvas kecil)
+const kc = document.createElement("canvas"); kc.width = 480; kc.height = 270; const kx = kc.getContext("2d", {willReadFrequently: true});
+function drawCTA(u, D, t, intro) {
+  if (!C.cta || !info.cta.length || !ctav.duration) return;
+  const n = info.songs.length, dur = ctav.duration, it = C.intro_sec || 0; let st = null;
+  if ((C.cta_at || []).includes("start") && songIdx === 0 && introMode) { const s0 = it + 1; if (t >= s0 && t < s0 + dur) st = t - s0; }
+  if ((C.cta_at || []).includes("end") && songIdx === n - 1) { const s0 = D - dur - 3; if (u >= s0 && u < s0 + dur) st = u - s0; }
+  if (st === null) { if (!ctav.paused) ctav.pause(); return; }
+  if (Math.abs(ctav.currentTime - st) > 0.3) ctav.currentTime = st; if (ctav.paused && !au.paused) ctav.play().catch(() => {});
+  kx.drawImage(ctav, 0, 0, 480, 270); const im = kx.getImageData(0, 0, 480, 270), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2]; const key = (g - Math.max(r, b)) / 255; d[i + 3] = 255 * (1 - Math.min(Math.max((key - 0.08) / 0.22, 0), 1)); d[i + 1] = Math.min(g, Math.max(r, b)); }
+  kx.putImageData(im, 0, 0); ctx.drawImage(kc, 0, 0, W, H);
+}
+
+// ===================================================== loop
+let introT0 = 0;
+function loop(now) {
+  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; analyse(dt);
+  const D = au.duration || 0, u = au.currentTime || 0, t = u;
+  drawFrame(u, D, t);
+  $("#tm").textContent = `${fmt(u)} / ${fmt(D)}`; if (D && !seeking) $("#seek").value = Math.round(u / D * 1000);
+  $("#bPlay").textContent = au.paused ? "▶" : "❚❚";
+  requestAnimationFrame(loop);
+}
+let seeking = false;
+$("#seek").oninput = () => { seeking = true; if (au.duration) au.currentTime = $("#seek").value / 1000 * au.duration; };
+$("#seek").onchange = () => { seeking = false; };
+$("#bPlay").onclick = () => au.paused ? startAudio() : au.pause();
+$("#bIntro").onclick = () => { if (!info || !info.songs.length) return; if (songIdx !== 0) loadSong(0, false); introMode = true; au.currentTime = 0; startAudio(); };
+au.onended = () => { if (info && songIdx + 1 < info.songs.length) loadSong(songIdx + 1, true); };
+
+// ===================================================== tombol
+$("#bSave").onclick = async () => { if (!cur) return; await api("/api/config/" + encodeURIComponent(cur), C); $("#saved").textContent = "Tersimpan ✓ " + new Date().toLocaleTimeString(); };
+$("#bNew").onclick = async () => { const n = prompt("Nama proyek baru:"); if (!n) return; const j = await api("/api/new", {name: n}); cur = null; await loadProjects(); selectProject(j.name); };
+$("#bOpen").onclick = () => cur && api("/api/open", {name: cur});
+$("#bRefresh").onclick = () => cur ? selectProject(cur) : loadProjects();
+$("#bSend").onclick = async () => {
+  const names = checked.size ? [...checked] : (cur ? [cur] : []); if (!names.length) return;
+  if (!confirm(`Kirim ${names.length} proyek ke Kaggle dan mulai render (antre GPU, memakai kuota)?\n\n${names.join("\n")}\n\nPengaturan proyek yang sedang dibuka disimpan otomatis.`)) return;
+  try {
+    if (cur) { await api("/api/config/" + encodeURIComponent(cur), C); $("#saved").textContent = "Tersimpan otomatis ✓ " + new Date().toLocaleTimeString(); }
+    await api("/api/send", {names});
+  } catch (e) { alert(e.message); }
+};
+$("#bManual").onclick = async () => {
+  const names = checked.size ? [...checked] : (cur ? [cur] : []); if (!names.length) return;
+  if (!confirm(`Upload dataset ${names.length} proyek ke Kaggle (tanpa menjalankan render). Lalu lo jalankan sendiri di notebook Kaggle.\n\n${names.join("\n")}`)) return;
+  try { if (cur) await api("/api/config/" + encodeURIComponent(cur), C); await api("/api/send", {names, mode: "dataset"}); } catch (e) { alert(e.message); }
+};
+$("#bNbDl").onclick = () => { window.location = "/api/notebook"; };
+$("#bDown").onclick = async () => { const names = checked.size ? [...checked] : (cur ? [cur] : []); try { await api("/api/download", {names}); } catch (e) { alert(e.message); } };
+$("#bStatus").onclick = async () => { $("#kstat").textContent = "Mengecek..."; try { const s = await api("/api/status"); $("#kstat").innerHTML = `Status: <b>${s.status}</b> ${s.message || ""} — <a href="${s.url}" target="_blank">buka di Kaggle</a>`; } catch (e) { $("#kstat").textContent = e.message; } };
+// --- RunPod (tambahan 2026-12-12, disetujui Magrib): kirim via pod, Kaggle di atas tidak disentuh ---
+$("#bSendRunpod").onclick = async () => {
+  const names = checked.size ? [...checked] : (cur ? [cur] : []); if (!names.length) return;
+  if (!confirm(`Kirim ${names.length} proyek ke pod RunPod dan mulai render?\n\n${names.join("\n")}\n\nPengaturan proyek yang sedang dibuka disimpan otomatis.`)) return;
+  try {
+    if (cur) { await api("/api/config/" + encodeURIComponent(cur), C); $("#saved").textContent = "Tersimpan otomatis ✓ " + new Date().toLocaleTimeString(); }
+    await api("/api/runpod/send", {names});
+  } catch (e) { alert(e.message); }
+};
+$("#bPodStatus").onclick = async () => { await refreshPod(); };
+async function refreshPod() {
+  try { const s = await api("/api/runpod/status");
+    $("#pstat").innerHTML = s.ok ? `Pod: <b>OK</b> — ${s.pod_url || ""}` : `Pod: <b>belum siap</b> — ${s.error || ""}${s.pod_url ? ` (${s.pod_url})` : ""}`;
+  } catch (e) { $("#pstat").textContent = e.message; }
+}
+refreshPod();
+setInterval(async () => { try { const j = await api("/api/job"); $("#log").textContent = j.log.join("\n") || "(belum ada proses)"; $("#bSend").disabled = $("#bDown").disabled = $("#bManual").disabled = $("#bSendRunpod").disabled = j.busy; } catch (e) {} }, 2000);
+
+$("#fpick").onchange = e => uploadFiles(e.target.files, pickKind, pickNum);
+document.querySelectorAll(".up").forEach(b => b.onclick = () => pickFiles(b.dataset.kind));
+$("#drop").onclick = () => pickFiles(null);
+for (const ev of ["dragenter", "dragover"]) document.addEventListener(ev, e => { e.preventDefault(); if (cur) $("#drop").classList.add("over"); });
+for (const ev of ["dragleave", "drop"]) document.addEventListener(ev, e => { e.preventDefault(); if (ev === "drop" || !e.relatedTarget) $("#drop").classList.remove("over"); });
+document.addEventListener("drop", e => { if (e.dataTransfer && e.dataTransfer.files.length) uploadFiles(e.dataTransfer.files, null, null); });
+loadProjects().catch(e => alert(e.message));
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
