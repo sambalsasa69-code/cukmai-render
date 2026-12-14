@@ -1,4 +1,4 @@
-# cukmai_app.py — Cukmai Rendering Studio (laptop)
+# cukmai_app.py — Cukmai RenderQona (laptop)
 # Preview live di browser + kirim proyek ke Kaggle (dataset + notebook) lewat API token, lalu unduh hasil.
 # Jalankan lewat start_cukmai.bat. Token Kaggle dibaca dari %USERPROFILE%\.kaggle\kaggle.json (tidak pernah dikirim ke mana pun selain Kaggle).
 #
