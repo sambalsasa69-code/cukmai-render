@@ -1,4 +1,4 @@
-# Cukmai Render Pod — Cukmai Rendering di RunPod
+# Cukmai RenderQona — Cukmai Rendering di RunPod
 
 Render video kompilasi musik Magrib (layout vinyl, spektrum, lirik karaoke)
 di pod GPU RunPod, bukan lagi di Kaggle. Aplikasi laptop tetap jadi tempat

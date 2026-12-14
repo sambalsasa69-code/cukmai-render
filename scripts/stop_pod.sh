@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# stop_pod.sh — matikan pod Cukmai Rendering (berhenti menagih kredit).
+# stop_pod.sh — matikan pod Cukmai RenderQona (berhenti menagih kredit).
 #
 # Membaca .pod_state.json yang ditulis deploy_pod.sh, lalu terminate pod
 # lewat RunPod REST API. Hapus state file setelah berhasil.

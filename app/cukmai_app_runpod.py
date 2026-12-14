@@ -20,7 +20,7 @@ PROJ = os.path.join(ROOT, "proyek")
 ENGINE = os.path.join(ROOT, "cukmai_engine.py")
 WORKDIR = os.path.join(ROOT, "_kirim")
 KERNEL_SLUG = "cukmai-rendering"
-KERNEL_TITLE = "Cukmai Rendering"
+KERNEL_TITLE = "Cukmai RenderQona"
 
 # ---------------------------------------------------------------- RunPod
 # Transport RunPod (tambahan; Kaggle di atas tidak disentuh). Pod dikelola
@@ -559,9 +559,9 @@ class H(BaseHTTPRequestHandler):
                 # PLACEHOLDER sementara: index.html (68,7 KB) belum ada di VM.
                 # Begitu Magrib mengirimnya, salin ke folder ini dan UI asli
                 # langsung tampil — tidak ada kode yang perlu diubah.
-                body = ("<html><head><meta charset='utf-8'><title>Cukmai Rendering Studio</title></head>"
+                body = ("<html><head><meta charset='utf-8'><title>Cukmai RenderQona</title></head>"
                         "<body style='font-family:sans-serif;max-width:640px;margin:40px auto'>"
-                        "<h1>Cukmai Rendering Studio</h1>"
+                        "<h1>Cukmai RenderQona</h1>"
                         "<p><b>UI asli belum tersedia:</b> file <code>index.html</code> belum ada di VM. "
                         "Begitu Magrib mengirimnya, salin ke folder aplikasi dan UI lengkap langsung tampil.</p>"
                         "<p>Server &amp; API tetap jalan: <a href='/api/projects'>/api/projects</a> &middot; "
@@ -683,6 +683,6 @@ if __name__ == "__main__":
     # di dalam pod RunPod, start.sh set CUKMAI_UI_HOST=0.0.0.0 supaya proxy
     # RunPod bisa meneruskan traffic ke port UI (8770).
     HOST = os.environ.get("CUKMAI_UI_HOST", "127.0.0.1")
-    print(f"Cukmai Rendering Studio: http://{HOST}:{PORT}  (tutup jendela ini untuk berhenti)")
+    print(f"Cukmai RenderQona: http://{HOST}:{PORT}  (tutup jendela ini untuk berhenti)")
     print("Folder proyek:", PROJ)
     ThreadingHTTPServer((HOST, PORT), H).serve_forever()

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy_pod.sh — nyalakan pod RunPod "Cukmai Render Pod", tunggu siap, cek health.
+# deploy_pod.sh — nyalakan pod RunPod "Cukmai RenderQona", tunggu siap, cek health.
 #
 # Pakai:
 #   ./scripts/deploy_pod.sh
@@ -27,7 +27,7 @@ cd "$(dirname "$0")/.."
 
 IMAGE="${CUKMAI_IMAGE:-ghcr.io/sambalsasa69-code/cukmai-render:latest}"
 GPU="${CUKMAI_GPU_TYPE_ID:-NVIDIA RTX A5000}"
-NAME="${CUKMAI_POD_NAME:-cukmai-render}"
+NAME="${CUKMAI_POD_NAME:-cukmai-renderqona}"
 DISK="${CUKMAI_DISK_GB:-50}"
 VOL="${CUKMAI_VOLUME_GB:-0}"
 
